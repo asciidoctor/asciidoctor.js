@@ -8,6 +8,10 @@ For a detailed view of what has changed, refer to the {uri-repo}/commits/main[co
 
 == Unreleased
 
+Bug Fixes::
+
+* Render the content of an AsciiDoc table cell when the table is nested in a description list item, the cell was output as an empty `<div class="content"></div>` (https://github.com/asciidoctor/asciidoctor.js/issues/1945[#1945])
+
 == v4.3.0 (2026-11-17)
 
 Improvements::

@@ -1765,7 +1765,13 @@ export class Document extends AbstractBlock {
    * the main document are already registered in the catalog.
    */
   async _convertAsciiDocCells(block = this) {
-    for (const child of block.blocks ?? []) {
+    // dlist.blocks is an array of [[term, ...], item_or_null] pairs, so flatten
+    // the pairs to visit the blocks attached to each description.
+    const children =
+      block.context === 'dlist'
+        ? (block.blocks ?? []).flat(2).filter(Boolean)
+        : (block.blocks ?? [])
+    for (const child of children) {
       if (child.context === 'table') {
         for (const section of ['head', 'body', 'foot']) {
           for (const row of child.rows[section] ?? []) {
