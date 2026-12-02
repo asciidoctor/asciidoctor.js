@@ -657,6 +657,78 @@ a|
       )
     })
 
+    test('AsciiDoc cell of a table attached to a description list item should render its content', async () => {
+      const input = `term::
+description
++
+[cols="1,1"]
+|===
+|normal cell a|AsciiDoc cell
+|===`
+      const output = await convertStringToEmbedded(input)
+      assertXpath(output, '//dd//table//td/p[text()="normal cell"]', 1)
+      assertXpath(
+        output,
+        '//dd//table//td/div[@class="content"]/div[@class="paragraph"]/p[text()="AsciiDoc cell"]',
+        1
+      )
+    })
+
+    test('AsciiDoc cell of a table nested in a block of a description list item should render its content', async () => {
+      const input = `term::
+* item
++
+--
+[cols="1,1"]
+|===
+|normal cell a|AsciiDoc cell
+|===
+--`
+      const output = await convertStringToEmbedded(input)
+      assertXpath(
+        output,
+        '//dd//li//div[@class="openblock"]//table//td/div[@class="content"]/div[@class="paragraph"]/p[text()="AsciiDoc cell"]',
+        1
+      )
+    })
+
+    test('AsciiDoc cell of a table in a description list that has a term without a description should render its content', async () => {
+      const input = `term without description::
+term::
+description
++
+[cols="1,1"]
+|===
+|normal cell a|AsciiDoc cell
+|===`
+      const output = await convertStringToEmbedded(input)
+      assertXpath(output, '//dt', 2)
+      assertXpath(
+        output,
+        '//dd//table//td/div[@class="content"]/div[@class="paragraph"]/p[text()="AsciiDoc cell"]',
+        1
+      )
+    })
+
+    test('AsciiDoc cell of a table in a description list inside an AsciiDoc cell should render its content', async () => {
+      const input = `|===
+a|
+term::
+description
++
+[cols="1,1"]
+!===
+!normal cell a!AsciiDoc cell
+!===
+|===`
+      const output = await convertStringToEmbedded(input)
+      assertXpath(
+        output,
+        '//table//dd//table//td/div[@class="content"]/div[@class="paragraph"]/p[text()="AsciiDoc cell"]',
+        1
+      )
+    })
+
     test('can set format of nested table to psv', async () => {
       const input = `[cols="2*"]
 |===
