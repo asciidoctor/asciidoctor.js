@@ -194,6 +194,10 @@ export class Cursor {
 
 // ── Reader ────────────────────────────────────────────────────────────────────
 
+// Returned by the synchronous fast path of PreprocessorReader when visiting the next
+// line needs asynchronous work, so the caller must fall back to the asynchronous path.
+const PENDING = Symbol('pending')
+
 export class Reader {
   /**
    * Directory containing the current source. Read and reassigned by
@@ -867,16 +871,70 @@ export class PreprocessorReader extends Reader {
    * @returns {Promise<boolean>}
    */
   async hasMoreLines() {
-    return (await this.peekLine()) !== undefined
+    const line = this.#peekLineSync()
+    return (line === PENDING ? await this.peekLine() : line) !== undefined
   }
   async empty() {
-    return (await this.peekLine()) === undefined
+    const line = this.#peekLineSync()
+    return (line === PENDING ? await this.peekLine() : line) === undefined
   }
   async eof() {
     return await this.empty()
   }
 
+  async readLine() {
+    if (this._lookAhead > 0) return this._shift()
+    const line = this.#peekLineSync()
+    if (line === PENDING) {
+      return (await this.hasMoreLines()) ? this._shift() : undefined
+    }
+    return line !== undefined ? this._shift() : undefined
+  }
+
+  /**
+   * Synchronous counterpart of {@link peekLine}, used as a fast path by the line
+   * accessors ({@link peekLine}, {@link readLine}, {@link hasMoreLines}, {@link empty}).
+   *
+   * Only an include directive, and the end of the lines of the current include, need
+   * asynchronous work. Any other line is visited synchronously, so that reading a line
+   * costs a single Promise instead of one per method in the peekLine() call chain.
+   *
+   * @returns {string|undefined|symbol} the next line, or PENDING if visiting the next
+   *   line requires the asynchronous path (in which case no state has been modified).
+   */
+  #peekLineSync() {
+    // Honor a subclass (or an instance) that overrides one of the asynchronous hooks.
+    const proto = PreprocessorReader.prototype
+    if (
+      this.processLine !== proto.processLine ||
+      this.peekLine !== proto.peekLine ||
+      this.hasMoreLines !== proto.hasMoreLines
+    ) {
+      return PENDING
+    }
+    while (true) {
+      const lines = this._lines
+      const nextLine = lines[lines.length - 1]
+      if (this._lookAhead > 0) {
+        return this._unescapeNextLine ? nextLine.slice(1) : nextLine
+      }
+      if (nextLine !== undefined) {
+        const line = this.#processLineSync(nextLine)
+        if (line === PENDING) return PENDING
+        if (line !== null && line !== undefined) return line
+      } else {
+        // No more lines in the current include (or in the document): let peekLine()
+        // pop the include, or report the unterminated conditional directives.
+        return PENDING
+      }
+    }
+  }
+
   async peekLine(direct = false) {
+    if (!direct) {
+      const line = this.#peekLineSync()
+      if (line !== PENDING) return line
+    }
     const line = await super.peekLine(direct)
     if (line !== undefined) return line
     if (this.includeStack.length === 0) {
@@ -1091,11 +1149,13 @@ export class PreprocessorReader extends Reader {
   }
 
   /**
-   * Evaluate preprocessor directives as lines are visited.
+   * Evaluate preprocessor directives as lines are visited, synchronously.
    * @param {string} line
-   * @returns {Promise<string|undefined>}
+   * @returns {string|undefined|symbol} the line, undefined if the line was consumed,
+   *   or PENDING (without modifying any state) if the line is an include directive,
+   *   which {@link processLine} must process asynchronously.
    */
-  async processLine(line) {
+  #processLineSync(line) {
     if (!this.processLines) return line
 
     if (line === '') {
@@ -1139,16 +1199,13 @@ export class PreprocessorReader extends Reader {
       if (line.startsWith('inc') || line.startsWith('\\inc')) {
         const m = IncludeDirectiveRx.exec(line)
         if (m) {
-          const [, esc, target, attrlist] = m
+          const esc = m[1]
           if (esc === '\\') {
             this._unescapeNextLine = true
             this._lookAhead++
             return line.slice(1)
           }
-          if (await this.#preprocessIncludeDirective(target, attrlist ?? null))
-            return undefined
-          this._lookAhead++
-          return line
+          return PENDING
         }
       }
       this._lookAhead++
@@ -1159,6 +1216,22 @@ export class PreprocessorReader extends Reader {
       super._shift()
       return undefined
     }
+    this._lookAhead++
+    return line
+  }
+
+  /**
+   * Evaluate preprocessor directives as lines are visited.
+   * @param {string} line
+   * @returns {Promise<string|undefined>}
+   */
+  async processLine(line) {
+    const result = this.#processLineSync(line)
+    if (result !== PENDING) return result
+    // The line is an (unescaped) include directive.
+    const [, , target, attrlist] = IncludeDirectiveRx.exec(line)
+    if (await this.#preprocessIncludeDirective(target, attrlist ?? null))
+      return undefined
     this._lookAhead++
     return line
   }

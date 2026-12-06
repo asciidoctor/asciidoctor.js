@@ -510,7 +510,7 @@ content
         this.named('csv')
         this.onContext('literal')
         this.process(async (parent, reader) => {
-          this.parseContent(
+          await this.parseContent(
             parent,
             [',==='].concat(...(await reader.readLines())).concat(',===')
           )

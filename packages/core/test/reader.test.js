@@ -622,6 +622,112 @@ describe('PreprocessorReader', () => {
 
   // ── Include Stack ──────────────────────────────────────────────────────────
 
+  describe('Line accessors', () => {
+    const lines = [
+      'first',
+      '',
+      'ifdef::undefined-attr[]',
+      'skipped',
+      'endif::[]',
+      'last',
+    ]
+
+    test('readLine should read every line and evaluate the conditional directives', async () => {
+      const doc = await emptyDocument()
+      const reader = new PreprocessorReader(doc, lines, null, {
+        normalize: true,
+      })
+      const result = []
+      let line
+      while ((line = await reader.readLine()) !== undefined) result.push(line)
+      assert.deepEqual(result, ['first', '', 'last'])
+      assert.equal(await reader.hasMoreLines(), false)
+      assert.equal(await reader.empty(), true)
+      assert.equal(await reader.peekLine(), undefined)
+    })
+
+    test('peekLine, hasMoreLines and empty should not consume the next line', async () => {
+      const doc = await emptyDocument()
+      const reader = new PreprocessorReader(doc, ['one', 'two'], null, {
+        normalize: true,
+      })
+      assert.equal(await reader.hasMoreLines(), true)
+      assert.equal(await reader.empty(), false)
+      assert.equal(await reader.peekLine(), 'one')
+      assert.equal(await reader.peekLine(), 'one')
+      assert.equal(reader.lineno, 1)
+      assert.equal(await reader.readLine(), 'one')
+      assert.equal(await reader.readLine(), 'two')
+      assert.equal(await reader.readLine(), undefined)
+    })
+
+    test('readLine should unescape an escaped include directive', async () => {
+      const doc = await emptyDocument()
+      const reader = new PreprocessorReader(
+        doc,
+        ['\\include::not-included.adoc[]', 'after'],
+        null,
+        { normalize: true }
+      )
+      assert.equal(await reader.peekLine(), 'include::not-included.adoc[]')
+      assert.equal(await reader.readLine(), 'include::not-included.adoc[]')
+      assert.equal(await reader.readLine(), 'after')
+    })
+
+    test('readLine should honor a processLine method overridden in a subclass', async () => {
+      const visited = []
+      class TracingReader extends PreprocessorReader {
+        async processLine(line) {
+          visited.push(line)
+          return super.processLine(line === 'two' ? 'TWO' : line)
+        }
+      }
+      const doc = await emptyDocument()
+      const reader = new TracingReader(doc, ['one', 'two', 'three'], null, {
+        normalize: true,
+      })
+      const result = []
+      let line
+      while ((line = await reader.readLine()) !== undefined) result.push(line)
+      assert.deepEqual(visited, ['one', 'two', 'three'])
+      assert.equal(result.length, 3)
+    })
+
+    test('readLine and hasMoreLines should honor a peekLine method overridden in a subclass', async () => {
+      let calls = 0
+      class CountingReader extends PreprocessorReader {
+        async peekLine(direct = false) {
+          calls++
+          return super.peekLine(direct)
+        }
+      }
+      const doc = await emptyDocument()
+      const reader = new CountingReader(doc, ['one', 'two'], null, {
+        normalize: true,
+      })
+      assert.equal(await reader.hasMoreLines(), true)
+      assert.ok(calls > 0, 'hasMoreLines should call the overridden peekLine')
+      calls = 0
+      assert.equal(await reader.readLine(), 'one')
+      assert.equal(await reader.readLine(), 'two')
+      assert.ok(calls > 0, 'readLine should call the overridden peekLine')
+    })
+
+    test('readLine should honor a hasMoreLines method overridden in a subclass', async () => {
+      class TruncatedReader extends PreprocessorReader {
+        async hasMoreLines() {
+          return this.lineno <= 1 && (await super.hasMoreLines())
+        }
+      }
+      const doc = await emptyDocument()
+      const reader = new TruncatedReader(doc, ['one', 'two'], null, {
+        normalize: true,
+      })
+      assert.equal(await reader.readLine(), 'one')
+      assert.equal(await reader.readLine(), undefined)
+    })
+  })
+
   describe('Include Stack', () => {
     test('PreprocessorReader#pushInclude method should return reader', async () => {
       const doc = await emptyDocument()
