@@ -11,6 +11,8 @@ For a detailed view of what has changed, refer to the {uri-repo}/commits/main[co
 Bug Fixes::
 
 * Render the content of an AsciiDoc table cell when the table is nested in a description list item, the cell was output as an empty `<div class="content"></div>` (https://github.com/asciidoctor/asciidoctor.js/issues/1945[#1945])
+* Resolve a natural cross reference (e.g. `<<Section Title>>`) in an AsciiDoc table cell when the target is defined after the table, the reference was output as `[Section Title]`
+* Index the references of a document incrementally when parsing AsciiDoc table cells, the whole catalog was scanned again for every cell, which made the conversion time grow quadratically with the number of AsciiDoc table cells
 
 == v4.3.0 (2026-11-17)
 

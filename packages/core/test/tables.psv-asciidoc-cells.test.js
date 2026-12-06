@@ -445,6 +445,53 @@ content`
       assertXpath(result, '//a[@href="#_more"][text()="More"]', 1)
     })
 
+    test('natural cross reference in an AsciiDoc table cell should resolve to a section defined later in the main document', async () => {
+      const input = `== First Section
+
+|===
+a|See <<Later Section>> and <<First Section>>
+|===
+
+== Later Section
+
+content`
+      const result = await convertStringToEmbedded(input)
+      assertXpath(result, '//td//a[@href="#_later_section"]', 1)
+      assertXpath(
+        result,
+        '//td//a[@href="#_later_section"][text()="Later Section"]',
+        1
+      )
+      assertXpath(
+        result,
+        '//td//a[@href="#_first_section"][text()="First Section"]',
+        1
+      )
+    })
+
+    test('natural cross reference in a list item of an AsciiDoc table cell should resolve to a preceding section and to an anchor in a preceding cell', async () => {
+      const input = `== First Section
+
+[%noheader]
+|===
+a|[[note,Important Note]]A note.
+
+a|* See <<First Section>>
+* See <<Important Note>>
+|===`
+      const result = await convertStringToEmbedded(input)
+      assertXpath(
+        result,
+        '//td//li//a[@href="#_first_section"][text()="First Section"]',
+        1
+      )
+      assertXpath(
+        result,
+        '//td//li//a[@href="#note"][text()="Important Note"]',
+        1
+      )
+    })
+
     test('should discover anchor at start of cell and register it as a reference', async () => {
       const input = `The highest peak in the Front Range is <<grays-peak>>, which tops <<mount-evans>> by just a few feet.
 

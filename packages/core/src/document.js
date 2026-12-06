@@ -77,6 +77,20 @@ export { Footnote }
 // pre-computed HTML exactly where a real number would go, and is patched to the real
 // number (see Document#_resolveFootnotePlaceholdersIn) the first time real, document-order
 // conversion reaches that block.
+// Reftext→id index shared by a root document and all of its nested documents (they
+// share the same catalog.refs object, which is the key). `ids` lists the ref ids in
+// registration order, `done` is the number of ids already indexed into `map`.
+const REFTEXT_INDEXES = new WeakMap()
+
+function reftextIndexFor(refs) {
+  let index = REFTEXT_INDEXES.get(refs)
+  if (index === undefined) {
+    index = { map: null, ids: Object.keys(refs), done: 0 }
+    REFTEXT_INDEXES.set(refs, index)
+  }
+  return index
+}
+
 const FOOTNOTE_PLACEHOLDER_MARK = '\x01\x01'
 const FOOTNOTE_PLACEHOLDER_RX = /\x01\x01fn:\d+\x01\x01/g
 
@@ -637,9 +651,12 @@ export class Document extends AbstractBlock {
     await this._resolveAllTexts(this, false)
     this._restoreAttributeSnapshot(attributesSnapshot)
     // Pre-compute reftext for all registered inline anchor nodes.
-    for (const ref of Object.values(this.catalog.refs)) {
-      if (ref && typeof ref.precomputeReftext === 'function') {
-        await ref.precomputeReftext()
+    // (A nested document does this incrementally in _buildReftextsMap.)
+    if (!this.parentDocument) {
+      for (const ref of Object.values(this.catalog.refs)) {
+        if (ref && typeof ref.precomputeReftext === 'function') {
+          await ref.precomputeReftext()
+        }
       }
     }
     // Build the reftext→id lookup map so that resolveId() is synchronous.
@@ -834,15 +851,21 @@ export class Document extends AbstractBlock {
         // deprecated
         const id = value[0]
         const ref = new Inline(this, 'anchor', value[1], { type: 'ref', id })
-        this.catalog.refs[id] ??= ref
+        const refs = this.catalog.refs
+        if (!(id in refs)) {
+          refs[id] = ref
+          reftextIndexFor(refs).ids.push(id)
+        }
         // Keep _reftexts in sync if the map was already built (post-parse registration).
         if (this._reftexts && value[1]) this._reftexts[value[1]] ??= id
         return ref
       }
       case 'refs': {
         const id = value[0]
-        if (id in this.catalog.refs) return false
-        this.catalog.refs[id] = value[1]
+        const refs = this.catalog.refs
+        if (id in refs) return false
+        refs[id] = value[1]
+        reftextIndexFor(refs).ids.push(id)
         return true
       }
       case 'footnotes':
@@ -867,7 +890,11 @@ export class Document extends AbstractBlock {
    * @returns {string|null} The matching ID, or null.
    */
   resolveId(text) {
-    if (this._reftexts) return this._reftexts[text] ?? null
+    // A nested document resolves against the index shared with its root document.
+    const reftexts =
+      this._reftexts ??
+      (this.parentDocument ? reftextIndexFor(this.catalog.refs).map : null)
+    if (reftexts) return reftexts[text] ?? null
     // Fallback: scan refs synchronously (for documents not parsed via parse()).
     for (const [id, ref] of Object.entries(this.catalog.refs)) {
       const xreftext = ref.reftext ?? null
@@ -882,11 +909,36 @@ export class Document extends AbstractBlock {
    * Build the reftext→id lookup map. Called at end of parse().
    */
   async _buildReftextsMap() {
-    this._reftexts = {}
-    for (const [id, ref] of Object.entries(this.catalog.refs)) {
-      const xreftext = ref.xreftext ? await ref.xreftext() : null
-      if (xreftext != null) this._reftexts[xreftext] ??= id
+    const refs = this.catalog.refs
+    const index = reftextIndexFor(refs)
+    if (this.parentDocument) {
+      // A nested document shares the catalog of its root document. Rebuilding the whole
+      // map for every nested document is quadratic (cells × refs), so only index the
+      // refs registered since the last nested document was parsed.
+      const { ids } = index
+      const map = (index.map ??= {})
+      while (index.done < ids.length) {
+        const id = ids[index.done++]
+        const ref = refs[id]
+        if (!ref) continue
+        if (
+          ref._convertedReftext === undefined &&
+          typeof ref.precomputeReftext === 'function'
+        ) {
+          await ref.precomputeReftext()
+        }
+        const xreftext = ref.xreftext ? await ref.xreftext() : null
+        if (xreftext != null) map[xreftext] ??= id
+      }
+      return
     }
+    const reftexts = {}
+    for (const [id, ref] of Object.entries(refs)) {
+      const xreftext = ref.xreftext ? await ref.xreftext() : null
+      if (xreftext != null) reftexts[xreftext] ??= id
+    }
+    this._reftexts = index.map = reftexts
+    index.done = index.ids.length
   }
 
   /** @returns {boolean} True if this document has child Section objects. */
