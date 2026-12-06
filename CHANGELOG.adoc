@@ -11,6 +11,7 @@ For a detailed view of what has changed, refer to the {uri-repo}/commits/main[co
 Improvements::
 
 * Compile the global variant of each substitution pattern once instead of on every substitution, and collect the matches of an asynchronous replacement without cloning the pattern, which makes the conversion 5% to 24% faster depending on the document
+* Skip a quote substitution pattern (strong, emphasis, monospaced, …) when the text does not contain the characters that delimit it, which makes the conversion up to 22% faster depending on the document
 
 Bug Fixes::
 

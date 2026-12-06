@@ -4,6 +4,7 @@ import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { documentFromString, blockFromString } from './harness.js'
+import { QUOTE_SUBS } from '../src/constants.js'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -1012,6 +1013,51 @@ describe('Substitutions', () => {
           await para.content(),
           '<span id="idname" class="rolename">pass</span>'
         )
+      }
+    })
+
+    test('every quote pattern should declare a marker that its matches contain', () => {
+      for (const compat of ['false', 'true']) {
+        for (const [type, scope, pattern, marker] of QUOTE_SUBS[compat]) {
+          const label = `${scope} ${type} (compat: ${compat})`
+          assert.equal(typeof marker, 'string', `${label} has no marker`)
+          assert.ok(marker.length > 0, `${label} has an empty marker`)
+          // the marker is literal text of the pattern (once the escapes are removed)
+          assert.ok(
+            pattern.source.replaceAll(BACKSLASH, '').includes(marker),
+            `the marker ${marker} is not part of the pattern of ${label}`
+          )
+        }
+      }
+    })
+
+    test('should apply a quote pattern that does not declare a marker', async () => {
+      const subs = QUOTE_SUBS.false
+      subs.push(['strong', 'unconstrained', /\\?(?:\[([^[\]]+)\])?!!(.+?)!!/])
+      try {
+        // the text must contain a regular quote character to be considered at all
+        const para = await blockFromString('!!important!! and _emphasized_')
+        assert.equal(
+          await para.subQuotes(para.source),
+          '<strong>important</strong> and <em>emphasized</em>'
+        )
+      } finally {
+        subs.pop()
+      }
+    })
+
+    test('should not apply a quote pattern if the text does not contain its marker', async () => {
+      const subs = QUOTE_SUBS.false
+      // a pattern that would match anything, guarded by a marker that is absent
+      subs.push(['strong', 'unconstrained', /()(\w+)/, '!!'])
+      try {
+        const para = await blockFromString('some _emphasized_ text')
+        assert.equal(
+          await para.subQuotes(para.source),
+          'some <em>emphasized</em> text'
+        )
+      } finally {
+        subs.pop()
       }
     })
   })
