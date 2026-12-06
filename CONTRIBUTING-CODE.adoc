@@ -70,6 +70,10 @@ npm run build:types -w @asciidoctor/core
 Output lands in `packages/core/types/`.
 `@internal`-tagged symbols are stripped from the emitted `.d.ts` by a post-processing script (`scripts/strip-internal.js`).
 
+The generated type definitions are committed to the repository.
+If you add, remove or change an exported symbol or its JSDoc in `packages/core/src/`, regenerate the types and commit the result along with your change.
+The CI rebuilds the package and fails if the committed files under `packages/core/types/` are out of date.
+
 == Testing
 
 === Running all tests
