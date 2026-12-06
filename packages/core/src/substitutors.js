@@ -41,6 +41,7 @@ import { Compliance } from './compliance.js'
 import { Parser } from './parser.js'
 import {
   asyncReplace,
+  globalRx,
   basename,
   encodeUriComponent,
   isExtname,
@@ -159,13 +160,6 @@ function arrayIntersect(a, b) {
 function arrayDiff(a, b) {
   const set = new Set(b)
   return a.filter((v) => !set.has(v))
-}
-
-/**
- * Make a regex global if it isn't already.
- */
-function globalRx(rx) {
-  return rx.global ? rx : new RegExp(rx.source, `${rx.flags}g`)
 }
 
 // ── Substitutors mixin ────────────────────────────────────────────────────────

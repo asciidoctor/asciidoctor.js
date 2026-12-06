@@ -206,11 +206,42 @@ export function extname(path, fallback = '') {
   return path.slice(idx)
 }
 
+// Global clones of regular expressions, compiled once per source RegExp.
+const GLOBAL_RX_CACHE = new WeakMap()
+// The clones stored in GLOBAL_RX_CACHE, which this module is free to mutate (lastIndex).
+const GLOBAL_RX_CLONES = new WeakSet()
+
+function globalCloneOf(rx) {
+  if (GLOBAL_RX_CLONES.has(rx)) return rx
+  let clone = GLOBAL_RX_CACHE.get(rx)
+  if (clone === undefined) {
+    clone = new RegExp(rx.source, rx.global ? rx.flags : `${rx.flags}g`)
+    GLOBAL_RX_CACHE.set(rx, clone)
+    GLOBAL_RX_CLONES.add(clone)
+  }
+  return clone
+}
+
 /**
- * Async-aware string replacement using matchAll.
+ * Return a global version of the given RegExp, to use with String#replace.
+ *
+ * A RegExp that is already global is returned as is. Otherwise, a global clone is
+ * compiled once and cached, so that hot paths (the substitutors run dozens of patterns
+ * on every block of text) do not construct a RegExp on every call.
+ *
+ * @param {RegExp} rx - the RegExp to make global
+ * @returns {RegExp} a global RegExp with the same source and flags
+ */
+export function globalRx(rx) {
+  return rx.global ? rx : globalCloneOf(rx)
+}
+
+/**
+ * Async-aware string replacement.
  *
  * The replacer may return a string or a Promise<string>.
- * The regex is treated as global regardless of its flags.
+ * The regex is treated as global regardless of its flags, and is always matched from
+ * the start of the string. The regex passed by the caller is never mutated.
  *
  * @param {string} str - the String to perform replacements on
  * @param {RegExp} regex - the RegExp pattern to match
@@ -218,11 +249,22 @@ export function extname(path, fallback = '') {
  * @returns {Promise<string>} the String with all matches replaced
  */
 export async function asyncReplace(str, regex, replacer) {
-  const gRegex = regex.flags.includes('g')
-    ? regex
-    : new RegExp(regex.source, `${regex.flags}g`)
-  const matches = [...str.matchAll(gRegex)]
-  if (matches.length === 0) return str
+  const rx = globalCloneOf(regex)
+  // Collect every match up front, synchronously: the clone is shared, so it must not
+  // be mid-iteration when a replacer re-enters asyncReplace with the same pattern.
+  rx.lastIndex = 0
+  let match = rx.exec(str)
+  if (match === null) return str
+  const matches = []
+  do {
+    matches.push(match)
+    // An empty match does not advance lastIndex; step over one code point.
+    if (match[0] === '') {
+      const index = rx.lastIndex
+      const code = rx.unicode ? str.codePointAt(index) : undefined
+      rx.lastIndex = index + (code !== undefined && code > 0xffff ? 2 : 1)
+    }
+  } while ((match = rx.exec(str)) !== null)
   const parts = []
   let lastIndex = 0
   for (const match of matches) {
