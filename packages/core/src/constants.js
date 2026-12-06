@@ -459,9 +459,11 @@ export const INTRINSIC_ATTRIBUTES = {
 }
 
 // ── Quote substitutions ───────────────────────────────────────────────────────
-// Each entry is a triple: [type, scope, RegExp].
-// type  – string matching a Ruby symbol (e.g. 'strong', 'emphasis', …)
-// scope – 'unconstrained' | 'constrained'
+// Each entry is a tuple: [type, scope, RegExp, marker].
+// type   – string matching a Ruby symbol (e.g. 'strong', 'emphasis', …)
+// scope  – 'unconstrained' | 'constrained'
+// marker – (optional, not in Ruby) literal text that any match of the RegExp contains.
+//          The substitutor skips the RegExp when the text does not include the marker.
 //
 // Ruby regex flag notes
 //   /m in Ruby = dotAll (.  matches \n); handled by CC_ALL = '[\\s\\S]' → no 's' flag needed.
@@ -478,6 +480,7 @@ const _normalQuoteSubs = [
     'strong',
     'unconstrained',
     ru(String.raw`\\?(?:${QuoteAttributeListRxt})?\*\*(${CC_ALL}+?)\*\*`),
+    '**',
   ],
   // *strong*
   [
@@ -487,6 +490,7 @@ const _normalQuoteSubs = [
       String.raw`(^|[^${CC_WORD};:}])(?:${QuoteAttributeListRxt})?\*(\S|\S${CC_ALL}*?\S)\*(?!${CG_WORD})`,
       'm'
     ),
+    '*',
   ],
   // "`double-quoted`"
   [
@@ -496,6 +500,7 @@ const _normalQuoteSubs = [
       String.raw`(^|[^${CC_WORD};:}])(?:${QuoteAttributeListRxt})?"${BT}(\S|\S${CC_ALL}*?\S)${BT}"(?!${CG_WORD})`,
       'm'
     ),
+    `"${BT}`,
   ],
   // '`single-quoted`'
   [
@@ -505,6 +510,7 @@ const _normalQuoteSubs = [
       String.raw`(^|[^${CC_WORD};:${BT}}])(?:${QuoteAttributeListRxt})?'${BT}(\S|\S${CC_ALL}*?\S)${BT}'(?!${CG_WORD})`,
       'm'
     ),
+    `'${BT}`,
   ],
   // ``monospaced``
   [
@@ -513,6 +519,7 @@ const _normalQuoteSubs = [
     ru(
       String.raw`\\?(?:${QuoteAttributeListRxt})?${BT}${BT}(${CC_ALL}+?)${BT}${BT}`
     ),
+    `${BT}${BT}`,
   ],
   // `monospaced`
   [
@@ -522,12 +529,14 @@ const _normalQuoteSubs = [
       String.raw`(^|[^${CC_WORD};:"'${BT}}])(?:${QuoteAttributeListRxt})?${BT}(\S|\S${CC_ALL}*?\S)${BT}(?![${CC_WORD}"'${BT}])`,
       'm'
     ),
+    BT,
   ],
   // __emphasis__
   [
     'emphasis',
     'unconstrained',
     ru(String.raw`\\?(?:${QuoteAttributeListRxt})?__(${CC_ALL}+?)__`),
+    '__',
   ],
   // _emphasis_
   [
@@ -537,12 +546,14 @@ const _normalQuoteSubs = [
       String.raw`(^|[^${CC_WORD};:}])(?:${QuoteAttributeListRxt})?_(\S|\S${CC_ALL}*?\S)_(?!${CG_WORD})`,
       'm'
     ),
+    '_',
   ],
   // ##mark##
   [
     'mark',
     'unconstrained',
     ru(String.raw`\\?(?:${QuoteAttributeListRxt})?##(${CC_ALL}+?)##`),
+    '##',
   ],
   // #mark#
   [
@@ -552,18 +563,21 @@ const _normalQuoteSubs = [
       String.raw`(^|[^${CC_WORD}&;:}])(?:${QuoteAttributeListRxt})?#(\S|\S${CC_ALL}*?\S)#(?!${CG_WORD})`,
       'm'
     ),
+    '#',
   ],
   // ^superscript^
   [
     'superscript',
     'unconstrained',
     ru(String.raw`\\?(?:${QuoteAttributeListRxt})?\^(\S+?)\^`),
+    '^',
   ],
   // ~subscript~
   [
     'subscript',
     'unconstrained',
     ru(String.raw`\\?(?:${QuoteAttributeListRxt})?~(\S+?)~`),
+    '~',
   ],
 ]
 
@@ -577,6 +591,7 @@ _compatQuoteSubs[2] = [
     String.raw`(^|[^${CC_WORD};:}])(?:${QuoteAttributeListRxt})?${BT}${BT}(\S|\S${CC_ALL}*?\S)''(?!${CG_WORD})`,
     'm'
   ),
+  `${BT}${BT}`,
 ]
 // `quoted'
 _compatQuoteSubs[3] = [
@@ -586,12 +601,14 @@ _compatQuoteSubs[3] = [
     String.raw`(^|[^${CC_WORD};:}])(?:${QuoteAttributeListRxt})?${BT}(\S|\S${CC_ALL}*?\S)'(?!${CG_WORD})`,
     'm'
   ),
+  BT,
 ]
 // ++monospaced++
 _compatQuoteSubs[4] = [
   'monospaced',
   'unconstrained',
   ru(String.raw`\\?(?:${QuoteAttributeListRxt})?\+\+(${CC_ALL}+?)\+\+`),
+  '++',
 ]
 // +monospaced+
 _compatQuoteSubs[5] = [
@@ -601,6 +618,7 @@ _compatQuoteSubs[5] = [
     String.raw`(^|[^${CC_WORD};:}])(?:${QuoteAttributeListRxt})?\+(\S|\S${CC_ALL}*?\S)\+(?!${CG_WORD})`,
     'm'
   ),
+  '+',
 ]
 // 'emphasis'  – inserted before original index 3 (single-quoted)
 _compatQuoteSubs.splice(3, 0, [
@@ -610,6 +628,7 @@ _compatQuoteSubs.splice(3, 0, [
     String.raw`(^|[^${CC_WORD};:}])(?:${QuoteAttributeListRxt})?'(\S|\S${CC_ALL}*?\S)'(?!${CG_WORD})`,
     'm'
   ),
+  "'",
 ])
 
 // Keyed by boolean compat mode (false = normal, true = compat).

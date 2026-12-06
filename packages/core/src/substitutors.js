@@ -291,7 +291,10 @@ export const Substitutors = {
   async subQuotes(text) {
     const compat = this.document.compatMode
     if (QUOTED_TEXT_SNIFF_RX[compat].test(text)) {
-      for (const [type, scope, pattern] of QUOTE_SUBS[compat]) {
+      for (const [type, scope, pattern, marker] of QUOTE_SUBS[compat]) {
+        // A pattern cannot match if the literal text it requires is absent, and
+        // looking for that text is far cheaper than running the pattern.
+        if (marker !== undefined && !text.includes(marker)) continue
         text = await asyncReplace(text, globalRx(pattern), async (...args) => {
           return this.convertQuotedText(args, type, scope)
         })
