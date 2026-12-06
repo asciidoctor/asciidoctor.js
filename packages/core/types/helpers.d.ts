@@ -101,10 +101,22 @@ export function isExtname(path: string): boolean;
  */
 export function extname(path: string, fallback?: string): string;
 /**
- * Async-aware string replacement using matchAll.
+ * Return a global version of the given RegExp, to use with String#replace.
+ *
+ * A RegExp that is already global is returned as is. Otherwise, a global clone is
+ * compiled once and cached, so that hot paths (the substitutors run dozens of patterns
+ * on every block of text) do not construct a RegExp on every call.
+ *
+ * @param {RegExp} rx - the RegExp to make global
+ * @returns {RegExp} a global RegExp with the same source and flags
+ */
+export function globalRx(rx: RegExp): RegExp;
+/**
+ * Async-aware string replacement.
  *
  * The replacer may return a string or a Promise<string>.
- * The regex is treated as global regardless of its flags.
+ * The regex is treated as global regardless of its flags, and is always matched from
+ * the start of the string. The regex passed by the caller is never mutated.
  *
  * @param {string} str - the String to perform replacements on
  * @param {RegExp} regex - the RegExp pattern to match
