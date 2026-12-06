@@ -12,6 +12,7 @@ Improvements::
 
 * Compile the global variant of each substitution pattern once instead of on every substitution, and collect the matches of an asynchronous replacement without cloning the pattern, which makes the conversion 5% to 24% faster depending on the document
 * Skip a quote substitution pattern (strong, emphasis, monospaced, …) when the text does not contain the characters that delimit it, which makes the conversion up to 22% faster depending on the document
+* Visit the lines of the source synchronously, unless a line is an include directive, instead of going through a chain of asynchronous calls for every line, which makes the parsing up to 20% faster depending on the document. As a side effect, an extension that calls an asynchronous method such as `parseContent` without `await` may now see its blocks appended in a different order, so make sure to `await` these calls
 
 Bug Fixes::
 
