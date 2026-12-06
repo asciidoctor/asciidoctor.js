@@ -1,11 +1,125 @@
 = What's New in Asciidoctor.js 4
-:description: The new features included in the Asciidoctor.js 4.x releases: asynchronous templates and custom template engines, a semantic HTML5 backend and asynchronous, build-time syntax highlighting.
+:description: The new features included in the Asciidoctor.js 4.x releases: a faster conversion, asynchronous extensions, asynchronous templates and custom template engines, a semantic HTML5 backend and asynchronous, build-time syntax highlighting.
 :url-repo: https://github.com/asciidoctor/asciidoctor.js
 :url-devdocs: {url-repo}/blob/main/devdocs
 :url-changelog: {url-repo}/blob/main/CHANGELOG.adoc
 
 This page introduces the highlights of the Asciidoctor.js 4.x releases, starting with the most recent one.
 For the complete list of changes, including bug fixes, see the {url-changelog}[changelog].
+
+[#v4-4]
+== Asciidoctor.js 4.4
+
+[#faster-conversion]
+=== A faster conversion
+
+Now that the native JavaScript implementation is stable, we profiled it on real documents and removed the main hotspots.
+Converting a document is about 20% to 40% faster than with Asciidoctor.js 4.3, and the output is strictly identical.
+
+The following table shows the time needed to load and convert a document to embedded HTML with Node.js 24, once the code is warm.
+
+[cols="3,1,1,1,1",options="header"]
+|===
+|Document |Size |4.3.0 |4.4.0 |Change
+
+|AsciiDoc User Guide
+|219 KB
+|32.7 ms
+|22.9 ms
+|-30%
+
+|Changelog of Asciidoctor
+|140 KB
+|20.7 ms
+|11.9 ms
+|-42%
+
+|Outline of the AsciiDoc Language specification
+|101 KB
+|14.1 ms
+|10.0 ms
+|-29%
+
+|Documentation of the AsciiDoc Language (299 pages in a single document)
+|751 KB
+|167.1 ms
+|106.6 ms
+|-36%
+|===
+
+The gains come from three changes:
+
+* The regular expressions used by the substitutions are compiled once, instead of on every block of text.
+* A quote pattern (strong, emphasis, monospaced...) is skipped when the text does not contain the characters that delimit it.
+* The lines of the source are visited synchronously.
+Only an include directive, which may read a file or fetch a URL, goes through the asynchronous path.
+
+[IMPORTANT]
+====
+Since the parser yields less often, an extension that calls an asynchronous function without `await` may now behave differently.
+In particular, make sure to `await` the call to `parseContent` in a block processor, otherwise the parsed blocks may be appended after the blocks that follow.
+
+[source,js]
+----
+this.process(async (parent, reader) => {
+  await this.parseContent(parent, await reader.readLines()) // <1>
+})
+----
+<1> Without `await`, the block processor returns before the content is parsed.
+====
+
+[#asciidoc-table-cells]
+=== AsciiDoc table cells that scale
+
+The content of an AsciiDoc table cell (the `a` style) is a nested document.
+Each of these nested documents used to index every reference of the main document again, so the conversion time grew quadratically with the number of AsciiDoc table cells.
+The references are now indexed incrementally.
+A document with 4,000 AsciiDoc table cells and as many sections is converted in 0.3 second instead of 8.4 seconds.
+
+This change also fixes natural cross references in an AsciiDoc table cell.
+A reference such as `+<<Section Title>>+` is now resolved when the section is defined after the table, like Asciidoctor does.
+
+[#v4-3]
+== Asciidoctor.js 4.3
+
+[#async-extensions]
+=== Asynchronous extensions
+
+Loading and converting a document are asynchronous operations, so the `process` function of an extension can be `async`.
+Up to Asciidoctor.js 4.2, the promise returned by a preprocessor, a tree processor, a postprocessor, a docinfo processor or an inline macro processor was ignored, and the conversion did not wait for it.
+Asciidoctor.js now waits for the `process` function of every extension.
+
+[source,js]
+----
+import * as asciidoctor from 'asciidoctor'
+
+asciidoctor.Extensions.register(function () {
+  this.treeProcessor(function () {
+    this.process(async function (document) {
+      const title = await fetchTitle() // <1>
+      document.setAttribute('fetched-title', title)
+    })
+  })
+})
+----
+<1> The conversion waits for the tree processor to complete, so the attribute is available to the rest of the document.
+
+See xref:extend:extensions/index.adoc#_asynchronous_extensions[Asynchronous extensions] for the list of extensions, and for the few functions that must stay synchronous.
+
+[#parent-cell]
+=== The table cell of a nested document
+
+The document of an AsciiDoc table cell now gives access to the cell that contains it with `Document#parentCell` (or `getParentCell()`).
+A converter or an extension can use it to adapt the output of the nested document to its cell, for instance to its column or to its style.
+This mirrors the API introduced in Asciidoctor (https://github.com/asciidoctor/asciidoctor/issues/4380[asciidoctor#4380]).
+
+[#get-version]
+=== `getVersion()` replaces `getCoreVersion()`
+
+Asciidoctor.js is no longer transpiled from a release of Asciidoctor.
+It is a native implementation that tracks the `main` branch of Asciidoctor, so the version of Asciidoctor it was built from is no longer meaningful.
+`getCoreVersion()` is deprecated, use `getVersion()` to get the version of Asciidoctor.js instead.
+The `asciidoctor --version` command no longer prints the version of Asciidoctor either.
 
 [#v4-2]
 == Asciidoctor.js 4.2
