@@ -10,6 +10,7 @@ Since inline content is not parsed until the convert phase, the inline macro pro
 Once Asciidoctor is changed to https://github.com/asciidoctor/asciidoctor/issues/61[process inline content during the parse phase^], the inline macro processor will need to return an inline node.
 When that switch occurs, there will either be some sort of adapter or required migration for inline macro processors, but that has yet to be determined.
 
+[#asynchronous-extensions]
 == Asynchronous extensions
 
 Loading and converting a document are asynchronous operations (`load()` and `convert()` return a `Promise`), so the `process` function of every extension can be `async` (or return a `Promise`).

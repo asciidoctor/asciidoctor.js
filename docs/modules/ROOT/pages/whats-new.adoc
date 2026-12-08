@@ -104,7 +104,7 @@ asciidoctor.Extensions.register(function () {
 ----
 <1> The conversion waits for the tree processor to complete, so the attribute is available to the rest of the document.
 
-See xref:extend:extensions/index.adoc#_asynchronous_extensions[Asynchronous extensions] for the list of extensions, and for the few functions that must stay synchronous.
+See xref:extend:extensions/index.adoc#asynchronous-extensions[Asynchronous extensions] for the list of extensions, and for the few functions that must stay synchronous.
 
 [#parent-cell]
 === The table cell of a nested document
