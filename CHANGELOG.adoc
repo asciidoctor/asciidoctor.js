@@ -8,6 +8,10 @@ For a detailed view of what has changed, refer to the {uri-repo}/commits/main[co
 
 == Unreleased
 
+Bug Fixes::
+
+* Replace the lazy imports of Node.js built-in modules (`node:fs`, `node:fs/promises`, `node:path` and `node:async_hooks`) with a rejected promise in the browser build, so bundlers such as Vite no longer print a `Module "node:fs" has been externalized for browser compatibility` warning for each module, and no longer substitute an empty module that made `node:fs` look available in a browser
+
 == v4.4.0 (2026-12-06)
 
 Improvements::
