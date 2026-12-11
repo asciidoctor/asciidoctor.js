@@ -517,12 +517,13 @@ export class Reader {
       if (terminator) {
         shouldBreak = line === terminator
       } else {
-        if (breakOnBlankLines && line === '') {
+        // a list item buffer holds boxed '' and '+' lines; compare by value as Ruby does
+        if (breakOnBlankLines && String(line) === '') {
           shouldBreak = true
         } else if (
           breakOnListContinuation &&
           lineRead &&
-          line === LIST_CONTINUATION
+          String(line) === LIST_CONTINUATION
         ) {
           options.preserveLastLine = options.preserve_last_line = true
           shouldBreak = true
