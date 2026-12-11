@@ -11,6 +11,7 @@ For a detailed view of what has changed, refer to the {uri-repo}/commits/main[co
 Bug Fixes::
 
 * Replace the lazy imports of Node.js built-in modules (`node:fs`, `node:fs/promises`, `node:path` and `node:async_hooks`) with a rejected promise in the browser build, so bundlers such as Vite no longer print a `Module "node:fs" has been externalized for browser compatibility` warning for each module, and no longer substitute an empty module that made `node:fs` look available in a browser
+* Output a double plus passthrough (e.g. `++text++`) in compat mode without the word `undefined` in front of it (https://github.com/asciidoctor/asciidoctor.js/issues/1953[#1953])
 
 == v4.4.0 (2026-12-06)
 
