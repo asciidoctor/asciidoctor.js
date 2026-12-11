@@ -1468,6 +1468,45 @@ Item one, literal block
       assertXpath(output, '//ul/li[1]/*', 1)
     })
 
+    test('list continuation after a styled paragraph attaches the next block to the list item', async () => {
+      const input = `* item
++
+[verse]
+line one
++
+After.
+
+term::
+  text
++
+[verse]
+config key: x
++
+Next para.
+`
+      const output = await convertStringToEmbedded(input)
+      assertXpath(
+        output,
+        '//div[@class="verseblock"]/pre[text()="line one"]',
+        1
+      )
+      assertXpath(
+        output,
+        '//ul/li/div[@class="paragraph"]/p[text()="After."]',
+        1
+      )
+      assertXpath(
+        output,
+        '//div[@class="verseblock"]/pre[text()="config key: x"]',
+        1
+      )
+      assertXpath(
+        output,
+        '//dl/dd/div[@class="paragraph"]/p[text()="Next para."]',
+        1
+      )
+    })
+
     test('consecutive blocks in list continuation attach to list item', async () => {
       const input = `Lists
 =====
