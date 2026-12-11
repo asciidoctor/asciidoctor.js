@@ -461,6 +461,13 @@ describe('Substitutions', () => {
         assert.equal(await para.content(), '\\(\\sqrt{4} = 2\\)')
       })
 
+      test('should not add text before a double plus passthrough in compat mode', async () => {
+        const para = await blockFromString('all ++a++ x', {
+          attributes: { 'compat-mode': '' },
+        })
+        assert.equal(await para.content(), 'all <code>a</code> x')
+      })
+
       test('should passthrough math macro inside another passthrough', async () => {
         let para = await blockFromString(
           'the text `asciimath:[x = y]` should be passed through as +literal+ text',

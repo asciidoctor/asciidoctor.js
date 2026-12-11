@@ -1591,7 +1591,7 @@ export const Substitutors = {
           if (boundary) {
             // skip ++ in compat mode
             if (compatMode && boundary === '++') {
-              const prefix = p2 ? `${p1}[${p2}]${p3}` : `${p1}${p3}`
+              const prefix = p2 ? `${p1}[${p2}]${p3}` : (p3 ?? '')
               return `${prefix}++${this.extractPassthroughs(p5)}++`
             }
 
