@@ -376,6 +376,28 @@ describe('Substitutions', () => {
       )
     })
 
+    // https://github.com/asciidoctor/asciidoctor.js/issues/1953
+    test('should format double plus as monospaced in compat mode without a leading "undefined"', async () => {
+      const opts = { attributes: { 'compat-mode': '' } }
+      const cases = [
+        ['all ++a++ x', 'all <code>a</code> x'],
+        ['++a++ x', '<code>a</code> x'],
+        ['all++a++x', 'all<code>a</code>x'],
+        ['all [red]++a++ x', 'all <code class="red">a</code> x'],
+        [`all ${BACKSLASH}++a++ x`, 'all <code>+a</code>+ x'],
+        [`all ${BACKSLASH}[red]++a++ x`, 'all <code class="red">+a</code>+ x'],
+      ]
+      for (const [input, expected] of cases) {
+        const para = await blockFromString(input, opts)
+        assert.equal(await para.content(), expected)
+      }
+    })
+
+    test('should format double plus as monospaced when a setext title enables compat mode', async () => {
+      const doc = await load_('Title\n=====\n\nall ++a++ x')
+      assert.equal(await doc.blocks[0].content(), 'all <code>a</code> x')
+    })
+
     describe('Math macros', () => {
       test('should passthrough text in asciimath macro and surround with AsciiMath delimiters', async () => {
         await usingMemoryLogger(async (logger) => {
@@ -459,13 +481,6 @@ describe('Substitutions', () => {
           attributes: { expr: '\\sqrt{4} = 2' },
         })
         assert.equal(await para.content(), '\\(\\sqrt{4} = 2\\)')
-      })
-
-      test('should not add text before a double plus passthrough in compat mode', async () => {
-        const para = await blockFromString('all ++a++ x', {
-          attributes: { 'compat-mode': '' },
-        })
-        assert.equal(await para.content(), 'all <code>a</code> x')
       })
 
       test('should passthrough math macro inside another passthrough', async () => {
