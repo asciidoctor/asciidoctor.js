@@ -1507,6 +1507,56 @@ Next para.
       )
     })
 
+    for (const [style, xpath] of [
+      ['listing', '//div[@class="listingblock"]//pre'],
+      ['literal', '//div[@class="literalblock"]//pre'],
+      ['source', '//div[@class="listingblock"]//pre/code'],
+    ]) {
+      test(`list continuation after a ${style} paragraph attaches the next block to the list item`, async () => {
+        const input = `* item
++
+[${style}]
+line one
++
+After.
+`
+        const output = await convertStringToEmbedded(input)
+        assertXpath(output, `${xpath}[text()="line one"]`, 1)
+        assertXpath(
+          output,
+          '//ul/li/div[@class="paragraph"]/p[text()="After."]',
+          1
+        )
+      })
+    }
+
+    test('list continuation after a styled paragraph attaches a delimited block to the list item', async () => {
+      const input = `* item
++
+[listing]
+line one
++
+----
+code
+----
++
+last
+`
+      const output = await convertStringToEmbedded(input)
+      assertXpath(output, '//ul/li/div[@class="listingblock"]', 2)
+      assertXpath(
+        output,
+        '(//ul/li/div[@class="listingblock"])[1]//pre[text()="line one"]',
+        1
+      )
+      assertXpath(
+        output,
+        '(//ul/li/div[@class="listingblock"])[2]//pre[text()="code"]',
+        1
+      )
+      assertXpath(output, '//ul/li/div[@class="paragraph"]/p[text()="last"]', 1)
+    })
+
     test('consecutive blocks in list continuation attach to list item', async () => {
       const input = `Lists
 =====
