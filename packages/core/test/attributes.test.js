@@ -1253,6 +1253,15 @@ describe('Attributes', () => {
       assert.deepEqual(lines, ['1x', '1y', '1z', '1z'])
     })
 
+    test('carries counter values across letters, digits and separators like Ruby', async () => {
+      const input =
+        '{counter:ticket:REQ-9} {counter:ticket} {counter:ticket} ' +
+        '{counter:label:Z9} {counter:label} ' +
+        '{counter:section:A-Z} {counter:section}'
+      const output = await convertInlineString(input)
+      assert.equal(output, 'REQ-9 REQ-10 REQ-11 Z9 AA0 A-Z B-A')
+    })
+
     test('counter uses 0 as seed value if seed attribute is nil', async () => {
       const input = ':mycounter:\n\n{counter:mycounter}\n\n{mycounter}'
       const doc = await documentFromString(input)
