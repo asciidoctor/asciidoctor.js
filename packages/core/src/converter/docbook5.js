@@ -739,7 +739,7 @@ export class DocBook5Converter extends ConverterBase {
   }
 
   async convert_inline_menu(node) {
-    const menu = node.getAttribute('menu')
+    const menu = node.getAttribute('menu', '')
     const submenus = node.getAttribute('submenus')
     if (!submenus || submenus.length === 0) {
       const menuitem = node.getAttribute('menuitem')
