@@ -1732,7 +1732,7 @@ Your browser does not support the video tag.
       ? '&#160;<i class="fa fa-angle-right caret"></i> '
       : '&#160;<b class="caret">&#8250;</b> '
     const submenuJoiner = `</b>${caret}<b class="submenu">`
-    const menu = node.getAttribute('menu')
+    const menu = node.getAttribute('menu', '')
     const submenus = node.getAttribute('submenus')
     if (!submenus || submenus.length === 0) {
       const menuitem = node.getAttribute('menuitem')

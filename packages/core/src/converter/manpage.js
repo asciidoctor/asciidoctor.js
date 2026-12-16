@@ -756,7 +756,7 @@ ${this.manify(await node.content(), { whitespace: 'preserve' })}
 
   async convert_inline_menu(node) {
     const caret = `${ESC_BS}0${ESC_BS}(fc${ESC_BS}0`
-    const menu = node.getAttribute('menu')
+    const menu = node.getAttribute('menu', '')
     const submenus = node.getAttribute('submenus')
     if (submenus && submenus.length > 0) {
       const submenuPath = submenus

@@ -804,6 +804,8 @@ describe('Empty attribute values', () => {
     ['indexterm', { type: 'visible' }],
     ['indexterm', { attributes: { terms: [] } }],
     ['menu', { attributes: { menu: 'm', submenus: ['s'] } }],
+    ['menu', { attributes: { submenus: [] } }],
+    ['menu', { attributes: { submenus: ['s'], menuitem: 'i' } }],
   ]
 
   const convertNodesWithoutText = async (backend) => {
@@ -865,16 +867,17 @@ describe('Empty attribute values', () => {
       assert.equal(output[15], '<a id=""></a>')
       assert.equal(output[16], '<a href=""></a>')
       assert.equal(output[17], '<a id=""></a>[]')
+      assert.equal(output[22], '<b class="menuref"></b>')
       assert.ok(
-        output[22].includes('<li>\n<p>&#10063; </p>\n</li>'),
-        output[22]
+        output[24].includes('<li>\n<p>&#10063; </p>\n</li>'),
+        output[24]
       )
       assert.ok(
-        output[23].includes('<ol class="">\n<li>\n<p></p>\n</li>'),
-        output[23]
+        output[25].includes('<ol class="">\n<li>\n<p></p>\n</li>'),
+        output[25]
       )
-      assert.ok(output[25].includes('<dt class="hdlist1"></dt>'), output[25])
-      assert.ok(output[27].includes('<p><em></em></p>'), output[27])
+      assert.ok(output[27].includes('<dt class="hdlist1"></dt>'), output[27])
+      assert.ok(output[29].includes('<p><em></em></p>'), output[29])
     })
 
     test('should not output null in semantic HTML', async () => {
