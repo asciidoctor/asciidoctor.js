@@ -22,7 +22,6 @@ import { Compliance } from './compliance.js'
 import { Converter } from './converter.js'
 import { basename, intToRoman, romanToInt, toInt } from './helpers.js'
 import {
-  BACKEND_ALIASES,
   ADMONITION_STYLES,
   ADMONITION_STYLE_HEADS,
   PARAGRAPH_STYLES,
@@ -43,6 +42,7 @@ import {
   LINE_CONTINUATION,
   LINE_CONTINUATION_LEGACY,
   LF,
+  BACKEND_ALIASES,
 } from './constants.js'
 import {
   BlockAnchorRx,
@@ -2937,8 +2937,11 @@ export class Parser {
       const passMatch = value.match(AttributeEntryPassMacroRx)
       // NOTE only the converter for the initial backend is loaded in load.js. If the document header
       // changes the backend, load the converter here, since setAttribute looks it up synchronously.
+      // An entry that unsets the attribute (:!backend: or :backend!:) has nothing to load.
       const setsBackend =
         !document._headerAttributes &&
+        !match[1].startsWith('!') &&
+        !match[1].endsWith('!') &&
         Parser.sanitizeAttributeName(match[1]) === 'backend' &&
         !document.isAttributeLocked('backend')
       if (passMatch || setsBackend) {

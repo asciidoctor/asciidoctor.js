@@ -6,6 +6,7 @@ import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { SafeMode } from '../src/constants.js'
+import { Converter } from '../src/converter.js'
 import { convertString, documentFromString } from './harness.js'
 
 const convert = (input, opts = {}) =>
@@ -27,6 +28,44 @@ describe('Backend set in the document header', () => {
     assert.equal(doc.getAttribute('backend'), 'docbook5')
     assert.equal(doc.getAttribute('outfilesuffix'), '.xml')
     assert.match(await doc.convert(), /<simpara>content<\/simpara>/)
+  })
+
+  test('should use the last backend set in the document header', async () => {
+    const doc = await documentFromString(
+      '= Title\n:backend: docbook5\n:backend: html5\n\ncontent',
+      { safe: SafeMode.SAFE }
+    )
+    assert.equal(doc.getAttribute('backend'), 'html5')
+    assert.equal(doc.getAttribute('outfilesuffix'), '.html')
+    assert.match(await doc.convert(), /<p>content<\/p>/)
+  })
+
+  test('should ignore the backend set in the document header if the backend is set by the API', async () => {
+    const doc = await documentFromString(
+      '= Title\n:backend: docbook5\n\ncontent',
+      { safe: SafeMode.SAFE, backend: 'html5' }
+    )
+    assert.equal(doc.getAttribute('backend'), 'html5')
+    assert.equal(doc.getAttribute('outfilesuffix'), '.html')
+    assert.match(await doc.convert(), /<p>content<\/p>/)
+  })
+
+  test('should not load a converter if the entry unsets the backend', async () => {
+    const create = Converter.create
+    const requested = []
+    Converter.create = (backend, ...args) => {
+      requested.push(backend)
+      return create.call(Converter, backend, ...args)
+    }
+    try {
+      for (const entry of [':!backend: docbook5', ':backend!: docbook5']) {
+        const output = await convert(`= Title\n${entry}\n\ncontent`)
+        assert.match(output, /<p>content<\/p>/, entry)
+      }
+    } finally {
+      Converter.create = create
+    }
+    assert.deepEqual(requested, ['html5', 'html5'])
   })
 
   test('should fail if there is no converter for the backend', async () => {
