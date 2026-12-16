@@ -364,7 +364,7 @@ export const Substitutors = {
 
         const key = p2.toLowerCase()
         if (Object.hasOwn(docAttrs, key)) {
-          return docAttrs[key]
+          return docAttrs[key] ?? ''
         }
 
         if (Object.hasOwn(INTRINSIC_ATTRIBUTES, key)) {

@@ -691,10 +691,10 @@ ${title}${equation}
       result.push(`<li${this._commonHtmlAttributes(item.id, item.role)}>`)
       if (checklist && item.hasAttribute('checkbox')) {
         result.push(
-          `<p>${item.hasAttribute('checked') ? markerChecked : markerUnchecked}${item.getText()}</p>`
+          `<p>${item.hasAttribute('checked') ? markerChecked : markerUnchecked}${item.getText() ?? ''}</p>`
         )
       } else {
-        result.push(`<p>${item.getText()}</p>`)
+        result.push(`<p>${item.getText() ?? ''}</p>`)
       }
       if (item.hasBlocks()) result.push(await item.content())
       result.push('</li>')
@@ -721,7 +721,7 @@ ${title}${equation}
     )
     for (const item of node.getItems()) {
       result.push(`<li${this._commonHtmlAttributes(item.id, item.role)}>`)
-      result.push(`<p>${item.getText()}</p>`)
+      result.push(`<p>${item.getText() ?? ''}</p>`)
       if (item.hasBlocks()) result.push(await item.content())
       result.push('</li>')
     }
@@ -739,11 +739,11 @@ ${title}${equation}
     result.push(`<dl${attributes}>`)
     for (const [terms, dd] of node.getItems()) {
       for (const dt of terms) {
-        result.push(`<dt>${dt.getText()}</dt>`)
+        result.push(`<dt>${dt.getText() ?? ''}</dt>`)
       }
       if (!dd) continue
       result.push('<dd>')
-      if (dd.hasText()) result.push(`<p>${dd.getText()}</p>`)
+      if (dd.hasText()) result.push(`<p>${dd.getText() ?? ''}</p>`)
       if (dd.hasBlocks()) result.push(await dd.content())
       result.push('</dd>')
     }
@@ -771,7 +771,7 @@ ${title}${equation}
         marker = `<img src="${await node.iconUri(`callouts/${num}`)}" alt="${num}"${this._voidSlash}> `
       }
       result.push(`<li>
-<p>${marker}${item.getText()}</p>${item.hasBlocks() ? LF + (await item.content()) : ''}
+<p>${marker}${item.getText() ?? ''}</p>${item.hasBlocks() ? LF + (await item.content()) : ''}
 </li>`)
     }
     result.push('</ol>')
@@ -1278,7 +1278,7 @@ ${img}
         if (node.role != null) attrs.push(` class="${node.role}"`)
         if (node.hasAttribute('title'))
           attrs.push(` title="${node.getAttribute('title')}"`)
-        return `<a href="${node.target}"${this._appendLinkConstraintAttrs(node, attrs).join('')}>${node.text ?? ''}</a>`
+        return `<a href="${node.target ?? ''}"${this._appendLinkConstraintAttrs(node, attrs).join('')}>${node.text ?? ''}</a>`
       }
       case 'xref': {
         let attrs, text
@@ -1321,14 +1321,14 @@ ${img}
             }
           }
         }
-        return `<a href="${node.target}"${attrs}>${text}</a>`
+        return `<a href="${node.target ?? ''}"${attrs}>${text}</a>`
       }
       case 'ref':
         // not <a id>: an anchor without href is no longer a link, only a target,
         // and an empty <a> has no accessible name (Biome a11y/useAnchorContent)
-        return `<span id="${node.id}"></span>`
+        return `<span id="${node.id ?? ''}"></span>`
       case 'bibref':
-        return `<span id="${node.id}"></span>[${node.reftext || node.id}]`
+        return `<span id="${node.id ?? ''}"></span>[${node.reftext || (node.id ?? '')}]`
       default:
         this.logger.warn(`unknown anchor type: ${node.type}`)
         return null
@@ -1340,8 +1340,8 @@ ${img}
       node.document.hasAttribute('icons') &&
       !node.document.hasAttribute('icons', 'font')
     ) {
-      const src = await node.iconUri(`callouts/${node.text}`)
-      return `<img src="${src}" alt="${node.text}"${this._voidSlash}>`
+      const src = await node.iconUri(`callouts/${node.text ?? ''}`)
+      return `<img src="${src}" alt="${node.text ?? ''}"${this._voidSlash}>`
     }
     // A callout number is a closed vocabulary: the markup carries the number as
     // data and the stylesheet draws the badge, so the marker looks the same in
@@ -1349,7 +1349,7 @@ ${img}
     // `<b>(N)</b>` is the fallback rendering when the stylesheet is missing.
     // The comment guard is dropped for the same reason `:icons: font` drops it:
     // the badge is not code, so it needs no comment to sit in.
-    return `<i class="callout-num" data-value="${node.text}"></i><b>(${node.text})</b>`
+    return `<i class="callout-num" data-value="${node.text ?? ''}"></i><b>(${node.text ?? ''})</b>`
   }
 
   async convert_inline_footnote(node) {
@@ -1362,7 +1362,7 @@ ${img}
       return `<sup class="footnote-ref"${idAttr}><a id="_footnoteref_${index}" class="footnote" href="#_footnotedef_${index}" title="View footnote." role="doc-noteref">${index}</a></sup>`
     }
     if (node.type === 'xref') {
-      return `<sup class="footnote-ref red" title="Unresolved footnote reference.">[${node.text}]</sup>`
+      return `<sup class="footnote-ref red" title="Unresolved footnote reference.">[${node.text ?? ''}]</sup>`
     }
     return null
   }
@@ -1383,47 +1383,47 @@ ${img}
     let attributes = this._commonHtmlAttributes(node.id, node.role)
     switch (node.type) {
       case 'strong':
-        return `<strong${attributes}>${node.text}</strong>`
+        return `<strong${attributes}>${node.text ?? ''}</strong>`
       case 'emphasis':
-        return `<em${attributes}>${node.text}</em>`
+        return `<em${attributes}>${node.text ?? ''}</em>`
       case 'monospaced':
-        return `<code${attributes}>${node.text}</code>`
+        return `<code${attributes}>${node.text ?? ''}</code>`
       case 'mark':
-        return `<mark${attributes}>${node.text}</mark>`
+        return `<mark${attributes}>${node.text ?? ''}</mark>`
       case 'superscript':
-        return `<sup${attributes}>${node.text}</sup>`
+        return `<sup${attributes}>${node.text ?? ''}</sup>`
       case 'subscript':
-        return `<sub${attributes}>${node.text}</sub>`
+        return `<sub${attributes}>${node.text ?? ''}</sub>`
       case 'single':
         attributes = this._commonHtmlAttributes(
           node.id,
           node.role,
           'single-quote'
         )
-        return `<span${attributes}>&#8216;${node.text}&#8217;</span>`
+        return `<span${attributes}>&#8216;${node.text ?? ''}&#8217;</span>`
       case 'double':
         attributes = this._commonHtmlAttributes(
           node.id,
           node.role,
           'double-quote'
         )
-        return `<span${attributes}>&#8220;${node.text}&#8221;</span>`
+        return `<span${attributes}>&#8220;${node.text ?? ''}&#8221;</span>`
       case 'asciimath':
       case 'latexmath': {
         const [open, close] = INLINE_MATH_DELIMITERS[node.type]
-        return `${open}${node.text}${close}`
+        return `${open}${node.text ?? ''}${close}`
       }
       default:
-        return `<span${attributes}>${node.text}</span>`
+        return `<span${attributes}>${node.text ?? ''}</span>`
     }
   }
 
   async convert_inline_break(node) {
-    return `${node.text}<br${this._voidSlash}>`
+    return `${node.text ?? ''}<br${this._voidSlash}>`
   }
 
   async convert_inline_button(node) {
-    return `<span class="button">${node.text}</span>`
+    return `<span class="button">${node.text ?? ''}</span>`
   }
 
   async convert_inline_menu(node) {
@@ -1438,7 +1438,7 @@ ${img}
       }
       return `<span class="menu-seq"><b class="menu">${menu}</b></span>`
     }
-    return `<span class="menu-seq"><b class="menu">${menu}</b>${caret}<b class="submenu">${submenus.join(submenuJoiner)}</b>${caret}<b class="menu-item">${node.getAttribute('menuitem')}</b></span>`
+    return `<span class="menu-seq"><b class="menu">${menu}</b>${caret}<b class="submenu">${submenus.join(submenuJoiner)}</b>${caret}<b class="menu-item">${node.getAttribute('menuitem', '')}</b></span>`
   }
 
   // ── Header generation ───────────────────────────────────────────────────────

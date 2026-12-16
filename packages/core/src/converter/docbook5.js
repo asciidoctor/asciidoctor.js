@@ -190,7 +190,7 @@ export class DocBook5Converter extends ConverterBase {
     if (node.hasTitle()) result.push(`<title>${node.title}</title>`)
     for (const item of node.getItems()) {
       result.push(`<callout arearefs="${item.getAttribute('coids', '')}">`)
-      result.push(`<para>${item.getText()}</para>`)
+      result.push(`<para>${item.getText() ?? ''}</para>`)
       if (item.hasBlocks()) result.push(await item.content())
       result.push('</callout>')
     }
@@ -216,10 +216,11 @@ export class DocBook5Converter extends ConverterBase {
       for (const [terms, dd] of node.getItems()) {
         result.push('<row>\n<entry>')
         for (const dt of terms)
-          result.push(`<simpara>${dt.getText()}</simpara>`)
+          result.push(`<simpara>${dt.getText() ?? ''}</simpara>`)
         result.push('</entry>\n<entry>')
         if (dd) {
-          if (dd.hasText()) result.push(`<simpara>${dd.getText()}</simpara>`)
+          if (dd.hasText())
+            result.push(`<simpara>${dd.getText() ?? ''}</simpara>`)
           if (dd.hasBlocks()) result.push(await dd.content())
         }
         result.push('</entry>\n</row>')
@@ -244,11 +245,12 @@ export class DocBook5Converter extends ConverterBase {
         result.push(`<${entryTag}>`)
         if (labelTag) result.push(`<${labelTag}>`)
         for (const dt of terms)
-          result.push(`<${termTag}>${dt.getText()}</${termTag}>`)
+          result.push(`<${termTag}>${dt.getText() ?? ''}</${termTag}>`)
         if (labelTag) result.push(`</${labelTag}>`)
         result.push(`<${itemTag}>`)
         if (dd) {
-          if (dd.hasText()) result.push(`<simpara>${dd.getText()}</simpara>`)
+          if (dd.hasText())
+            result.push(`<simpara>${dd.getText() ?? ''}</simpara>`)
           if (dd.hasBlocks()) result.push(await dd.content())
         }
         result.push(`</${itemTag}>`)
@@ -364,7 +366,7 @@ export class DocBook5Converter extends ConverterBase {
     if (node.hasTitle()) result.push(`<title>${node.title}</title>`)
     for (const item of node.getItems()) {
       result.push(`<listitem${this._commonAttributes(item.id, item.role)}>`)
-      result.push(`<simpara>${item.getText()}</simpara>`)
+      result.push(`<simpara>${item.getText() ?? ''}</simpara>`)
       if (item.hasBlocks()) result.push(await item.content())
       result.push('</listitem>')
     }
@@ -574,7 +576,7 @@ export class DocBook5Converter extends ConverterBase {
       if (node.hasTitle()) result.push(`<title>${node.title}</title>`)
       for (const item of node.getItems()) {
         result.push('<bibliomixed>')
-        result.push(`<bibliomisc>${item.getText()}</bibliomisc>`)
+        result.push(`<bibliomisc>${item.getText() ?? ''}</bibliomisc>`)
         if (item.hasBlocks()) result.push(await item.content())
         result.push('</bibliomixed>')
       }
@@ -595,7 +597,7 @@ export class DocBook5Converter extends ConverterBase {
               : '&#10063; '
             : ''
         result.push(`<listitem${this._commonAttributes(item.id, item.role)}>`)
-        result.push(`<simpara>${textMarker}${item.getText()}</simpara>`)
+        result.push(`<simpara>${textMarker}${item.getText() ?? ''}</simpara>`)
         if (item.hasBlocks()) result.push(await item.content())
         result.push('</listitem>')
       }
@@ -642,11 +644,11 @@ export class DocBook5Converter extends ConverterBase {
   async convert_inline_anchor(node) {
     switch (node.type) {
       case 'ref':
-        return `<anchor${this._commonAttributes(node.id, null, node.reftext ?? `[${node.id}]`)}/>`
+        return `<anchor${this._commonAttributes(node.id, null, node.reftext ?? `[${node.id ?? ''}]`)}/>`
       case 'xref': {
         const path = node.attributes.path
         if (path != null) {
-          return `<link xl:href="${node.target}">${node.text ?? path}</link>`
+          return `<link xl:href="${node.target ?? ''}">${node.text ?? path}</link>`
         }
         let linkend = node.attributes.refid
         if (!linkend) {
@@ -660,9 +662,9 @@ export class DocBook5Converter extends ConverterBase {
           : `<xref linkend="${linkend}"/>`
       }
       case 'link':
-        return `<link xl:href="${node.target}">${node.text}</link>`
+        return `<link xl:href="${node.target ?? ''}">${node.text ?? ''}</link>`
       case 'bibref': {
-        const text = `[${node.reftext ?? node.id}]`
+        const text = `[${node.reftext ?? node.id ?? ''}]`
         return `<anchor${this._commonAttributes(node.id, null, text)}/>${text}`
       }
       default:
@@ -672,11 +674,11 @@ export class DocBook5Converter extends ConverterBase {
   }
 
   async convert_inline_break(node) {
-    return `${node.text}<?asciidoc-br?>`
+    return `${node.text ?? ''}<?asciidoc-br?>`
   }
 
   async convert_inline_button(node) {
-    return `<guibutton>${node.text}</guibutton>`
+    return `<guibutton>${node.text ?? ''}</guibutton>`
   }
 
   async convert_inline_callout(node) {
@@ -685,9 +687,9 @@ export class DocBook5Converter extends ConverterBase {
 
   async convert_inline_footnote(node) {
     if (node.type === 'xref') {
-      return `<footnoteref linkend="${node.target}"/>`
+      return `<footnoteref linkend="${node.target ?? ''}"/>`
     }
-    return `<footnote${this._commonAttributes(node.id)}><simpara>${node.text}</simpara></footnote>`
+    return `<footnote${this._commonAttributes(node.id)}><simpara>${node.text ?? ''}</simpara></footnote>`
   }
 
   async convert_inline_image(node) {
@@ -715,7 +717,7 @@ export class DocBook5Converter extends ConverterBase {
       }
     }
     if (node.type === 'visible') {
-      return `<indexterm>\n<primary>${node.text}</primary>${rel}\n</indexterm>${node.text}`
+      return `<indexterm>\n<primary>${node.text ?? ''}</primary>${rel}\n</indexterm>${node.text ?? ''}`
     }
     const terms = node.getAttribute('terms')
     const numterms = terms.length
@@ -725,7 +727,7 @@ export class DocBook5Converter extends ConverterBase {
     } else if (numterms > 1) {
       return `<indexterm>\n<primary>${terms[0]}</primary><secondary>${terms[1]}</secondary>${rel}\n</indexterm>${indexPromote ? `\n<indexterm>\n<primary>${terms[1]}</primary>\n</indexterm>` : ''}`
     }
-    return `<indexterm>\n<primary>${terms[0]}</primary>${rel}\n</indexterm>`
+    return `<indexterm>\n<primary>${terms[0] ?? ''}</primary>${rel}\n</indexterm>`
   }
 
   async convert_inline_kbd(node) {
@@ -746,20 +748,20 @@ export class DocBook5Converter extends ConverterBase {
       }
       return `<guimenu>${menu}</guimenu>`
     }
-    return `<menuchoice><guimenu>${menu}</guimenu> <guisubmenu>${submenus.join('</guisubmenu> <guisubmenu>')}</guisubmenu> <guimenuitem>${node.getAttribute('menuitem')}</guimenuitem></menuchoice>`
+    return `<menuchoice><guimenu>${menu}</guimenu> <guisubmenu>${submenus.join('</guisubmenu> <guisubmenu>')}</guisubmenu> <guimenuitem>${node.getAttribute('menuitem', '')}</guimenuitem></menuchoice>`
   }
 
   async convert_inline_quoted(node) {
     const type = node.type
     if (type === 'asciimath' || type === 'latexmath') {
-      const equation = node.text
+      const equation = node.text ?? ''
       if (type === 'asciimath') {
         return `<inlineequation><mathphrase><![CDATA[${equation}]]></mathphrase></inlineequation>`
       }
       return `<inlineequation><alt><![CDATA[${equation}]]></alt><mathphrase><![CDATA[${equation}]]></mathphrase></inlineequation>`
     }
     const [open, close, supportsPhrase] = QUOTE_TAGS[type] ?? QUOTE_TAGS_DEFAULT
-    const text = node.text
+    const text = node.text ?? ''
     let quotedText
     if (node.role != null) {
       if (supportsPhrase) {

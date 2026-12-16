@@ -681,7 +681,7 @@ Your browser does not support the audio tag.
         }
         result.push(`<tr>
 <td>${numLabel}</td>
-<td>${item.getText()}${item.hasBlocks() ? LF + (await item.content()) : ''}</td>
+<td>${item.getText() ?? ''}${item.hasBlocks() ? LF + (await item.content()) : ''}</td>
 </tr>`)
       }
       result.push('</table>')
@@ -689,7 +689,7 @@ Your browser does not support the audio tag.
       result.push('<ol>')
       for (const item of node.getItems()) {
         result.push(`<li>
-<p>${item.getText()}</p>${item.hasBlocks() ? LF + (await item.content()) : ''}
+<p>${item.getText() ?? ''}</p>${item.hasBlocks() ? LF + (await item.content()) : ''}
 </li>`)
       }
       result.push('</ol>')
@@ -724,10 +724,10 @@ Your browser does not support the audio tag.
         for (const [terms, dd] of node.getItems()) {
           result.push('<li>')
           for (const dt of terms) {
-            result.push(`<p><em>${dt.getText()}</em></p>`)
+            result.push(`<p><em>${dt.getText() ?? ''}</em></p>`)
           }
           if (dd) {
-            if (dd.hasText()) result.push(`<p>${dd.getText()}</p>`)
+            if (dd.hasText()) result.push(`<p>${dd.getText() ?? ''}</p>`)
             if (dd.hasBlocks()) result.push(await dd.content())
           }
           result.push('</li>')
@@ -763,7 +763,7 @@ Your browser does not support the audio tag.
           result.push('</td>')
           result.push('<td class="hdlist2">')
           if (dd) {
-            if (dd.hasText()) result.push(`<p>${dd.getText()}</p>`)
+            if (dd.hasText()) result.push(`<p>${dd.getText() ?? ''}</p>`)
             if (dd.hasBlocks()) result.push(await dd.content())
           }
           result.push('</td>')
@@ -777,11 +777,11 @@ Your browser does not support the audio tag.
         const dtStyleAttribute = node.style != null ? '' : ' class="hdlist1"'
         for (const [terms, dd] of node.getItems()) {
           for (const dt of terms) {
-            result.push(`<dt${dtStyleAttribute}>${dt.getText()}</dt>`)
+            result.push(`<dt${dtStyleAttribute}>${dt.getText() ?? ''}</dt>`)
           }
           if (!dd) continue
           result.push('<dd>')
-          if (dd.hasText()) result.push(`<p>${dd.getText()}</p>`)
+          if (dd.hasText()) result.push(`<p>${dd.getText() ?? ''}</p>`)
           if (dd.hasBlocks()) result.push(await dd.content())
           result.push('</dd>')
         }
@@ -985,7 +985,7 @@ ${equation}
       ? this._appendBooleanAttr('reversed', this._xmlMode)
       : ''
     result.push(
-      `<ol class="${node.style}"${typeAttribute}${startAttribute}${reversedAttribute}>`
+      `<ol class="${node.style ?? ''}"${typeAttribute}${startAttribute}${reversedAttribute}>`
     )
 
     for (const item of node.getItems()) {
@@ -998,7 +998,7 @@ ${equation}
       } else {
         result.push('<li>')
       }
-      result.push(`<p>${item.getText()}</p>`)
+      result.push(`<p>${item.getText() ?? ''}</p>`)
       if (item.hasBlocks()) result.push(await item.content())
       result.push('</li>')
     }
@@ -1332,10 +1332,10 @@ ${await doc.converter.convert(doc, 'outline', levels != null ? { toclevels: leve
       }
       if (checklist && item.hasAttribute('checkbox')) {
         result.push(
-          `<p>${item.hasAttribute('checked') ? markerChecked : markerUnchecked}${item.getText()}</p>`
+          `<p>${item.hasAttribute('checked') ? markerChecked : markerUnchecked}${item.getText() ?? ''}</p>`
         )
       } else {
-        result.push(`<p>${item.getText()}</p>`)
+        result.push(`<p>${item.getText() ?? ''}</p>`)
       }
       if (item.hasBlocks()) result.push(await item.content())
       result.push('</li>')
@@ -1576,19 +1576,19 @@ Your browser does not support the video tag.
             }
           }
         }
-        return `<a href="${node.target}"${attrs}>${text}</a>`
+        return `<a href="${node.target ?? ''}"${attrs}>${text}</a>`
       }
       case 'ref':
-        return `<a id="${node.id}"></a>`
+        return `<a id="${node.id ?? ''}"></a>`
       case 'link': {
         const attrs = node.id != null ? [` id="${node.id}"`] : []
         if (node.role != null) attrs.push(` class="${node.role}"`)
         if (node.hasAttribute('title'))
           attrs.push(` title="${node.getAttribute('title')}"`)
-        return `<a href="${node.target}"${this._appendLinkConstraintAttrs(node, attrs).join('')}>${node.text ?? ''}</a>`
+        return `<a href="${node.target ?? ''}"${this._appendLinkConstraintAttrs(node, attrs).join('')}>${node.text ?? ''}</a>`
       }
       case 'bibref':
-        return `<a id="${node.id}"></a>[${node.reftext || node.id}]`
+        return `<a id="${node.id ?? ''}"></a>[${node.reftext || (node.id ?? '')}]`
       default:
         this.logger.warn(`unknown anchor type: ${node.type}`)
         return null
@@ -1596,26 +1596,26 @@ Your browser does not support the video tag.
   }
 
   async convert_inline_break(node) {
-    return `${node.text}<br${this._voidSlash}>`
+    return `${node.text ?? ''}<br${this._voidSlash}>`
   }
 
   async convert_inline_button(node) {
-    return `<b class="button">${node.text}</b>`
+    return `<b class="button">${node.text ?? ''}</b>`
   }
 
   async convert_inline_callout(node) {
     if (node.document.hasAttribute('icons', 'font')) {
-      return `<i class="conum" data-value="${node.text}"></i><b>(${node.text})</b>`
+      return `<i class="conum" data-value="${node.text ?? ''}"></i><b>(${node.text ?? ''})</b>`
     }
     if (node.document.hasAttribute('icons')) {
-      const src = await node.iconUri(`callouts/${node.text}`)
-      return `<img src="${src}" alt="${node.text}"${this._voidSlash}>`
+      const src = await node.iconUri(`callouts/${node.text ?? ''}`)
+      return `<img src="${src}" alt="${node.text ?? ''}"${this._voidSlash}>`
     }
     const guard = node.attributes.guard
     if (Array.isArray(guard)) {
-      return `&lt;!--<b class="conum">(${node.text})</b>--&gt;`
+      return `&lt;!--<b class="conum">(${node.text ?? ''})</b>--&gt;`
     }
-    return `${guard ?? ''}<b class="conum">(${node.text})</b>`
+    return `${guard ?? ''}<b class="conum">(${node.text ?? ''})</b>`
   }
 
   async convert_inline_footnote(node) {
@@ -1628,7 +1628,7 @@ Your browser does not support the video tag.
       return `<sup class="footnote"${idAttr}>[<a id="_footnoteref_${index}" class="footnote" href="#_footnotedef_${index}" title="View footnote.">${index}</a>]</sup>`
     }
     if (node.type === 'xref') {
-      return `<sup class="footnoteref red" title="Unresolved footnote reference.">[${node.text}]</sup>`
+      return `<sup class="footnoteref red" title="Unresolved footnote reference.">[${node.text ?? ''}]</sup>`
     }
     return null
   }
@@ -1741,7 +1741,7 @@ Your browser does not support the video tag.
       }
       return `<b class="menuref">${menu}</b>`
     }
-    return `<span class="menuseq"><b class="menu">${menu}</b>${caret}<b class="submenu">${submenus.join(submenuJoiner)}</b>${caret}<b class="menuitem">${node.getAttribute('menuitem')}</b></span>`
+    return `<span class="menuseq"><b class="menu">${menu}</b>${caret}<b class="submenu">${submenus.join(submenuJoiner)}</b>${caret}<b class="menuitem">${node.getAttribute('menuitem', '')}</b></span>`
   }
 
   async convert_inline_quoted(node) {
@@ -1749,17 +1749,17 @@ Your browser does not support the video tag.
     if (node.id != null) {
       const classAttr = node.role != null ? ` class="${node.role}"` : ''
       if (tag) {
-        return `${open.slice(0, -1)} id="${node.id}"${classAttr}>${node.text}${close}`
+        return `${open.slice(0, -1)} id="${node.id}"${classAttr}>${node.text ?? ''}${close}`
       }
-      return `<span id="${node.id}"${classAttr}>${open}${node.text}${close}</span>`
+      return `<span id="${node.id}"${classAttr}>${open}${node.text ?? ''}${close}</span>`
     }
     if (node.role != null) {
       if (tag) {
-        return `${open.slice(0, -1)} class="${node.role}">${node.text}${close}`
+        return `${open.slice(0, -1)} class="${node.role}">${node.text ?? ''}${close}`
       }
-      return `<span class="${node.role}">${open}${node.text}${close}</span>`
+      return `<span class="${node.role}">${open}${node.text ?? ''}${close}</span>`
     }
-    return `${open}${node.text}${close}`
+    return `${open}${node.text ?? ''}${close}`
   }
 
   /**

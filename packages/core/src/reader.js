@@ -163,7 +163,7 @@ export class Cursor {
     this.lineno += num
   }
   get lineInfo() {
-    return `${this.path}: line ${this.lineno}`
+    return `${this.path ?? ''}: line ${this.lineno}`
   }
   toString() {
     return this.lineInfo
@@ -603,7 +603,7 @@ export class Reader {
   }
 
   lineInfo() {
-    return `${this.path}: line ${this.lineno}`
+    return `${this.path ?? ''}: line ${this.lineno}`
   }
 
   /**
@@ -1296,7 +1296,7 @@ export class PreprocessorReader extends Reader {
       if (name === 'ifdef') {
         if (noTarget) {
           this._logError(
-            `malformed preprocessor directive - missing target: ifdef::[${text}]`,
+            `malformed preprocessor directive - missing target: ifdef::[${text ?? ''}]`,
             { sourceLocation: this.cursor }
           )
           return true
@@ -1310,7 +1310,7 @@ export class PreprocessorReader extends Reader {
       } else if (name === 'ifndef') {
         if (noTarget) {
           this._logError(
-            `malformed preprocessor directive - missing target: ifndef::[${text}]`,
+            `malformed preprocessor directive - missing target: ifndef::[${text ?? ''}]`,
             { sourceLocation: this.cursor }
           )
           return true
@@ -1324,7 +1324,7 @@ export class PreprocessorReader extends Reader {
       } else if (name === 'ifeval') {
         if (!noTarget) {
           this._logError(
-            `malformed preprocessor directive - target not permitted: ifeval::${target}[${text}]`,
+            `malformed preprocessor directive - target not permitted: ifeval::${target}[${text ?? ''}]`,
             { sourceLocation: this.cursor }
           )
           return true
@@ -1342,7 +1342,7 @@ export class PreprocessorReader extends Reader {
           }
         } else {
           this._logError(
-            `malformed preprocessor directive - ${text ? 'invalid expression' : 'missing expression'}: ifeval::[${text}]`,
+            `malformed preprocessor directive - ${text ? 'invalid expression' : 'missing expression'}: ifeval::[${text ?? ''}]`,
             { sourceLocation: this.cursor }
           )
           return true
