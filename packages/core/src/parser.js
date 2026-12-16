@@ -19,8 +19,10 @@ import { AttributeList } from './attribute_list.js'
 import { AttributeEntry } from './attribute_entry.js'
 import { Reader } from './reader.js'
 import { Compliance } from './compliance.js'
+import { Converter } from './converter.js'
 import { basename, intToRoman, romanToInt, toInt } from './helpers.js'
 import {
+  BACKEND_ALIASES,
   ADMONITION_STYLES,
   ADMONITION_STYLE_HEADS,
   PARAGRAPH_STYLES,
@@ -2933,8 +2935,18 @@ export class Parser {
     // The sync _applyAttributeValueSubs inside setAttribute cannot handle async subs.
     if (document && value !== '') {
       const passMatch = value.match(AttributeEntryPassMacroRx)
-      if (passMatch) {
+      // NOTE only the converter for the initial backend is loaded in load.js. If the document header
+      // changes the backend, load the converter here, since setAttribute looks it up synchronously.
+      const setsBackend =
+        !document._headerAttributes &&
+        Parser.sanitizeAttributeName(match[1]) === 'backend' &&
+        !document.isAttributeLocked('backend')
+      if (passMatch || setsBackend) {
         value = await document._applyAttributeEntryValueSubs(value)
+        if (setsBackend) {
+          const backend = value.startsWith('xhtml') ? value.slice(1) : value
+          await Converter.create(BACKEND_ALIASES[backend] ?? backend)
+        }
         Parser.storeAttribute(match[1], value, document, attributes, {
           skipSubs: true,
           sourceLocation: reader.cursor,

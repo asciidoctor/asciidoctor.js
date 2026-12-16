@@ -83,6 +83,12 @@ describe('CLI smoke tests', () => {
     }
   })
 
+  test('backend set in the document header is used if not set on the command line', () => {
+    const result = cli(['-'], { input: '= Hello\n:backend: docbook5\n\nA paragraph.' })
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /<article xmlns="http:\/\/docbook\.org\/ns\/docbook"/)
+  })
+
   test('--backend docbook5 produces DocBook output', () => {
     const result = cli(['-b', 'docbook5', '-'], { input: '= Hello\n\nA paragraph.' })
     assert.equal(result.status, 0)
