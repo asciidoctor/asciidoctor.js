@@ -30,6 +30,7 @@ import {
   isExtname,
   extname,
   prepareSourceString,
+  lookupTable,
 } from './helpers.js'
 import { fetchUri } from './http_cache.js'
 import { isReadable, requireFs } from './node_fs.js'
@@ -72,7 +73,7 @@ export class AbstractNode {
     this.id = null
     // NOTE the value of the attributes option may be undefined on an Inline node
     const attrs = opts.attributes
-    this.attributes = attrs ? { ...attrs } : {}
+    this.attributes = lookupTable(attrs)
     this.passthroughs = []
   }
 

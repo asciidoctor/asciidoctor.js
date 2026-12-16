@@ -186,7 +186,7 @@ describe('Extensions (API)', () => {
       })
     })
     await convert('emoji:smile[2x]', { doctype: 'inline' })
-    assert.deepEqual(capturedAttrs, { 1: '2x', size: '2x' })
+    assert.deepEqual({ ...capturedAttrs }, { 1: '2x', size: '2x' })
   })
 
   test('should parse inline macro content into positional/named attributes (class-based style)', async () => {
@@ -207,7 +207,7 @@ describe('Extensions (API)', () => {
       this.inlineMacro(EmojiInlineMacro)
     })
     await convert('emoji:smile[2x]', { doctype: 'inline' })
-    assert.deepEqual(capturedAttrs, { 1: '2x', size: '2x' })
+    assert.deepEqual({ ...capturedAttrs }, { 1: '2x', size: '2x' })
   })
 
   test('should parse inline macro content into positional/named attributes (legacy pos_attrs alias)', async () => {
@@ -228,7 +228,7 @@ describe('Extensions (API)', () => {
       this.inlineMacro(EmojiInlineMacro)
     })
     await convert('emoji:smile[2x]', { doctype: 'inline' })
-    assert.deepEqual(capturedAttrs, { 1: '2x', size: '2x' })
+    assert.deepEqual({ ...capturedAttrs }, { 1: '2x', size: '2x' })
   })
 
   test('should merge inline macro defaultAttrs with parsed attributes, content taking precedence', async () => {
@@ -244,7 +244,10 @@ describe('Extensions (API)', () => {
       })
     })
     await convert('emoji:smile[2x]', { doctype: 'inline' })
-    assert.deepEqual(capturedAttrs, { size: '2x', color: 'blue', 1: '2x' })
+    assert.deepEqual(
+      { ...capturedAttrs },
+      { size: '2x', color: 'blue', 1: '2x' }
+    )
   })
 
   test('should parse block macro content into positional/named attributes, merging in defaultAttrs', async () => {
@@ -260,7 +263,10 @@ describe('Extensions (API)', () => {
       })
     })
     await convert('badge::icon[2x]', { extension_registry: registry })
-    assert.deepEqual(capturedAttrs, { 1: '2x', size: '2x', color: 'blue' })
+    assert.deepEqual(
+      { ...capturedAttrs },
+      { 1: '2x', size: '2x', color: 'blue' }
+    )
   })
 
   test('should parse block macro content into positional/named attributes (class-based legacy snake_case config)', async () => {
@@ -281,7 +287,10 @@ describe('Extensions (API)', () => {
     const registry = Extensions.create()
     registry.blockMacro(BadgeBlockMacro)
     await convert('badge::icon[2x]', { extension_registry: registry })
-    assert.deepEqual(capturedAttrs, { 1: '2x', size: '2x', color: 'blue' })
+    assert.deepEqual(
+      { ...capturedAttrs },
+      { 1: '2x', size: '2x', color: 'blue' }
+    )
   })
 
   test('should rekey a block extension positional attribute per positionalAttributes()', async () => {

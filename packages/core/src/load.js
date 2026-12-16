@@ -18,7 +18,7 @@
 import { SpaceDelimiterRx, EscapedSpaceRx } from './rx.js'
 import { NULL, BACKEND_ALIASES } from './constants.js'
 import { NullLogger, withLogger, getContextLogger } from './logging.js'
-import { basename, extname } from './helpers.js'
+import { basename, extname, lookupTable } from './helpers.js'
 import { Document } from './document.js'
 import { Converter } from './converter.js'
 import { SyntaxHighlighter } from './syntax_highlighter.js'
@@ -78,14 +78,14 @@ async function _doLoad(input, options, explicitLogger = null) {
   // ── Attributes normalisation ──────────────────────────────────────────────
   let attrs = options.attributes
   if (!attrs) {
-    attrs = {}
+    attrs = lookupTable()
   } else if (typeof attrs === 'string') {
     // Condense non-escaped whitespace runs to NULL, unescape escaped spaces, split on NULL.
     attrs = _parseAttributeString(attrs)
   } else if (Array.isArray(attrs)) {
     attrs = _parseAttributeArray(attrs)
   } else if (typeof attrs === 'object') {
-    attrs = Object.assign({}, attrs)
+    attrs = lookupTable(attrs)
   } else {
     throw new TypeError(`illegal type for attributes option: ${typeof attrs}`)
   }
@@ -236,7 +236,7 @@ function _parseAttributeString(str) {
   const condensed = str
     .replace(SpaceDelimiterRx, `$1${NULL}`)
     .replace(EscapedSpaceRx, '$1')
-  const result = {}
+  const result = lookupTable()
   for (const entry of condensed.split(NULL)) {
     if (!entry) continue
     const eqIdx = entry.indexOf('=')
@@ -257,7 +257,7 @@ function _parseAttributeString(str) {
  * @internal
  */
 function _parseAttributeArray(arr) {
-  const result = {}
+  const result = lookupTable()
   for (const entry of arr) {
     const eqIdx = entry.indexOf('=')
     if (eqIdx < 0) {
