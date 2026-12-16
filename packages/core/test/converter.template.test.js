@@ -102,6 +102,18 @@ describe('Using a template converter', () => {
     )
   })
 
+  test('should use custom templates alongside the built-in DocBook 5 converter', async () => {
+    const result = await convert('*bold* statement', {
+      safe: 'safe',
+      backend: 'docbook5',
+      template_dirs: [join(TEMPLATES_DIR, 'js')],
+    })
+    assert.equal(
+      result,
+      '<p class="paragraph-js"><emphasis role="strong">bold</emphasis> statement</p>'
+    )
+  })
+
   test('should use a JavaScript template that returns a promise', async () => {
     const result = await convert('*bold* statement', {
       safe: 'safe',
