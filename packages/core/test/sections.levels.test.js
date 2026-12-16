@@ -262,7 +262,7 @@ content`
 
 content`
         const doc = await documentFromString(input, { standalone: true })
-        assert.deepEqual(await doc.blocks[0].attributes, {})
+        assert.deepEqual(Object.keys(doc.blocks[0].attributes), [])
         const output = await doc.convert()
         assertCss(output, '#idname', 1)
         assertCss(output, 'body#idname', 1)

@@ -501,7 +501,7 @@ export const Substitutors = {
             const extConfig = extension.config
             const defaultAttrs =
               extConfig.defaultAttrs || extConfig.default_attrs
-            const attributes = defaultAttrs ? { ...defaultAttrs } : {}
+            const attributes = lookupTable(defaultAttrs)
             const contentModel =
               extConfig.contentModel || extConfig.content_model
 
@@ -730,7 +730,7 @@ export const Substitutors = {
                     const tertiary = parsed[3]
                     if (tertiary != null) terms.push(tertiary)
                   }
-                  attrs = { ...parsed, terms }
+                  attrs = lookupTable({ ...parsed, terms })
                   const seeAlso = attrs['see-also']
                   if (seeAlso != null) {
                     attrs['see-also'] = seeAlso.includes(',')
@@ -1134,7 +1134,7 @@ export const Substitutors = {
         globalRx(InlineXrefMacroRx),
         async (match, p1, p2, p3) => {
           if (match.startsWith(RS)) return match.slice(1)
-          const attrs = {}
+          const attrs = lookupTable()
           let refid, linkText, macro, path, fragment, target, src2src
 
           if (p1) {
@@ -2002,7 +2002,7 @@ export const Substitutors = {
    * @returns {Promise<Object>}
    */
   async parseAttributes(attrlist, posattrs = [], opts = {}) {
-    if (!attrlist || attrlist.length === 0) return {}
+    if (!attrlist || attrlist.length === 0) return lookupTable()
     if (opts.unescapeInput) attrlist = this.normalizeText(attrlist, true, true)
     if ((opts.subInput || opts.sub_input) && attrlist.includes(ATTR_REF_HEAD)) {
       attrlist = this.document.subAttributes(attrlist)

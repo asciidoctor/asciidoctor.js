@@ -14,6 +14,7 @@
 //   - block.apply_subs → block.applySubs (matches Substitutors mixin naming).
 
 import { CG_WORD, CC_WORD } from './rx.js'
+import { lookupTable } from './helpers.js'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const APOS = "'"
@@ -200,7 +201,7 @@ export class AttributeList {
    */
   async parse(positionalAttrs = []) {
     if (this.#attributes) return this.#attributes
-    this.#attributes = {}
+    this.#attributes = lookupTable()
     let index = 0
     while (await this.#parseAttribute(index, positionalAttrs)) {
       if (this.#scanner.eos()) break

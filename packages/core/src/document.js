@@ -292,10 +292,10 @@ export class Document extends AbstractBlock {
       this.catalog = { ...parentDoc.catalog, footnotes: [] }
 
       // Clone parent's attribute overrides merged with parent attributes
-      this._attributeOverrides = {
+      this._attributeOverrides = lookupTable({
         ...parentDoc._attributeOverrides,
         ...parentDoc.attributes,
-      }
+      })
       const attrOverrides = this._attributeOverrides
       delete attrOverrides['compat-mode']
       this.compatMode = parentDoc.compatMode
@@ -337,7 +337,7 @@ export class Document extends AbstractBlock {
       }
 
       // Process attribute overrides from options
-      this._attributeOverrides = {}
+      this._attributeOverrides = lookupTable()
       const attrOverrides = this._attributeOverrides
       for (let [key, val] of Object.entries(options.attributes ?? {})) {
         if (key.endsWith('@')) {
@@ -646,7 +646,7 @@ export class Document extends AbstractBlock {
     // reftext→id map. Pass 1 substitutes titles and reftexts only, so every section
     // reftext is known; the map is then built; pass 2 substitutes the block content
     // text, where resolveId() can now match those natural references.
-    const attributesSnapshot = { ...this.attributes }
+    const attributesSnapshot = lookupTable(this.attributes)
     // Pass 1: titles + reftexts (no block content text yet).
     await this._resolveAllTexts(this, false)
     this._restoreAttributeSnapshot(attributesSnapshot)
@@ -2185,7 +2185,7 @@ export class Document extends AbstractBlock {
       }
     }
 
-    this._headerAttributes = { ...attrs }
+    this._headerAttributes = lookupTable(attrs)
   }
 
   /**

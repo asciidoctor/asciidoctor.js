@@ -29,15 +29,11 @@ const RESERVED_NAMES = [
   '__proto__',
 ]
 
-// NOTE the attributes of a node are a public plain object, and a plain object cannot store an
-// entry named __proto__, so the tests that store an attribute are run with the other names only.
-const STORABLE_RESERVED_NAMES = RESERVED_NAMES.filter(
-  (name) => name !== '__proto__'
-)
-
 // NOTE in the flow of text, __proto__ is an unconstrained emphasis (like in Ruby), so the
 // inline entry points are run with the other names only.
-const INLINE_RESERVED_NAMES = STORABLE_RESERVED_NAMES
+const INLINE_RESERVED_NAMES = RESERVED_NAMES.filter(
+  (name) => name !== '__proto__'
+)
 
 describe('Reserved property names', () => {
   describe('Paths', () => {
@@ -159,7 +155,7 @@ describe('Reserved property names', () => {
   })
 
   describe('Counters', () => {
-    for (const name of STORABLE_RESERVED_NAMES) {
+    for (const name of RESERVED_NAMES) {
       test(`should increment a counter named ${name}`, async () => {
         const doc = await documentFromString('')
         assert.equal(doc.counter(name), 1)
@@ -167,11 +163,6 @@ describe('Reserved property names', () => {
         assert.equal(doc.getAttribute(name), 2)
       })
     }
-
-    test('should start a counter named __proto__ at 1', async () => {
-      const doc = await documentFromString('')
-      assert.equal(doc.counter('__proto__'), 1)
-    })
 
     // NOTE an attribute reference only matches a lowercase name
     test('should resolve a counter reference named constructor', async () => {
@@ -314,7 +305,7 @@ describe('Reserved property names', () => {
       })
     }
 
-    for (const name of STORABLE_RESERVED_NAMES) {
+    for (const name of RESERVED_NAMES) {
       test(`should set the attribute ${name} on a block if overwrite is false`, async () => {
         const block = await blockFromString('text')
         assert.equal(block.setAttribute(name, 'value', false), true)
@@ -331,9 +322,48 @@ describe('Reserved property names', () => {
 
       test(`should resolve a reference to the attribute ${name}`, async () => {
         const output = await convertStringToEmbedded(
-          `:${name}: value\n\n{${name}}`
+          `:${name}: value\n\n[subs=attributes]\n....\n{${name}}\n....`
         )
-        assert.ok(output.includes('<p>value</p>'), output)
+        assert.ok(output.includes('<pre>value</pre>'), output)
+      })
+
+      test(`should keep ifdef::${name}[] if the attribute is set`, async () => {
+        const output = await convertStringToEmbedded(
+          `:${name}:\n\nifdef::${name}[text]`
+        )
+        assert.ok(output.includes('<p>text</p>'), output)
+      })
+
+      test(`should restore the body attribute ${name} after parsing`, async () => {
+        const doc = await documentFromString(`text\n\n:${name}: value`)
+        assert.equal(doc.hasAttribute(name.toLowerCase()), false)
+      })
+
+      test(`should assign the block attribute ${name}`, async () => {
+        const block = await blockFromString(`[${name}=value]\ntext`)
+        assert.equal(block.getAttribute(name), 'value')
+        assert.equal(block.hasAttribute(name), true)
+      })
+
+      test(`should assign the attribute ${name} passed to the API`, async () => {
+        for (const attributes of [
+          { [name]: 'value' },
+          [`${name}=value`],
+          `${name}=value`,
+        ]) {
+          const doc = await documentFromString(`:${name}: other`, {
+            attributes,
+          })
+          assert.equal(doc.getAttribute(name.toLowerCase()), 'value')
+          assert.equal(doc.isAttributeLocked(name.toLowerCase()), true)
+        }
+      })
+
+      test(`should pass the attribute ${name} to a nested document`, async () => {
+        const output = await convertStringToEmbedded(
+          `:${name}: value\n\n|===\na|ifdef::${name}[text]\n|===`
+        )
+        assert.ok(output.includes('<p>text</p>'), output)
       })
     }
   })

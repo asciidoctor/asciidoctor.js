@@ -20,7 +20,13 @@ import { AttributeEntry } from './attribute_entry.js'
 import { Reader } from './reader.js'
 import { Compliance } from './compliance.js'
 import { Converter } from './converter.js'
-import { basename, intToRoman, romanToInt, toInt } from './helpers.js'
+import {
+  basename,
+  intToRoman,
+  lookupTable,
+  romanToInt,
+  toInt,
+} from './helpers.js'
 import {
   ADMONITION_STYLES,
   ADMONITION_STYLE_HEADS,
@@ -172,7 +178,7 @@ export class Parser {
     let blockAttrs =
       (await reader.skipBlankLines()) != null
         ? await Parser.parseBlockMetadataLines(reader, document)
-        : {}
+        : lookupTable()
     const docAttrs = document.attributes
 
     const implicitDoctitle = await Parser.isNextLineDoctitle(
@@ -230,7 +236,7 @@ export class Parser {
       }
       if (blockAttrs.role != null) docAttrs.role = blockAttrs.role
       if (blockAttrs.reftext != null) docAttrs.reftext = blockAttrs.reftext
-      blockAttrs = {}
+      blockAttrs = lookupTable()
 
       const modifiedAttrs = document._attributesModified
       modifiedAttrs.delete('doctitle')
@@ -411,7 +417,7 @@ export class Parser {
    * @param {Object} [attributes={}]
    * @returns {Promise<[Section|null, Object]>} Tuple of the new section (or null) and orphaned attributes.
    */
-  static async nextSection(reader, parent, attributes = {}) {
+  static async nextSection(reader, parent, attributes = lookupTable()) {
     let preamble = null,
       intro = null,
       part = false
@@ -457,7 +463,7 @@ export class Parser {
       book = document.doctype === 'book'
       section = await Parser.initializeSection(reader, parent, attributes)
       const title = attributes.title
-      attributes = title ? { title } : {}
+      attributes = lookupTable(title ? { title } : undefined)
       currentLevel = section.level
       expectedNextLevel = currentLevel + 1
       if (currentLevel === 0) {
@@ -644,7 +650,7 @@ export class Parser {
       }
     }
 
-    return [section === parent ? null : section, { ...attributes }]
+    return [section === parent ? null : section, lookupTable(attributes)]
   }
 
   /**
@@ -655,7 +661,12 @@ export class Parser {
    * @param {Object} [options={}]
    * @returns {Promise<Block|null>}
    */
-  static async nextBlock(reader, parent, attributes = {}, options = {}) {
+  static async nextBlock(
+    reader,
+    parent,
+    attributes = lookupTable(),
+    options = {}
+  ) {
     const skipped = await reader.skipBlankLines()
     if (skipped == null) return null
 
@@ -1567,7 +1578,7 @@ export class Parser {
       const result = await extension.processMethod(
         parent,
         blockReader ?? new Rdr(lines, null, { document: parent.document }),
-        { ...attributes }
+        lookupTable(attributes)
       )
       if (!result || result === parent) return null
       block = result
@@ -1606,7 +1617,7 @@ export class Parser {
       const block = await Parser.nextBlock(
         reader,
         parent,
-        attributes ? { ...attributes } : {}
+        lookupTable(attributes)
       )
       if (block) parent.blocks.push(block)
       if (!(await reader.hasMoreLines())) break
@@ -2263,7 +2274,7 @@ export class Parser {
    * @returns {Promise<Section>}
    * @internal
    */
-  static async initializeSection(reader, parent, attributes = {}) {
+  static async initializeSection(reader, parent, attributes = lookupTable()) {
     const document = parent.document
     const doctype = document.doctype
     const book = doctype === 'book'
@@ -2774,7 +2785,7 @@ export class Parser {
   static async parseBlockMetadataLines(
     reader,
     document,
-    attributes = {},
+    attributes = lookupTable(),
     options = {}
   ) {
     while (
