@@ -63,6 +63,12 @@ const ImageMacroRx = /^image::?(\S|\S.*?\S)\[(.+)?\]$/
 export class DocBook5Converter extends ConverterBase {
   constructor(backend, opts = {}) {
     super(backend, opts)
+    this.initBackendTraits({
+      basebackend: 'docbook',
+      filetype: 'xml',
+      outfilesuffix: '.xml',
+      supportsTemplates: true,
+    })
   }
 
   async convert_document(node) {
