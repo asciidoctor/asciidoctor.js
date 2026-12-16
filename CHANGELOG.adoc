@@ -15,6 +15,7 @@ Bug Fixes::
 * Stop a verbatim paragraph attached to a list item (`[verse]`, `[listing]`, `[literal]` or `[source]`) at the next list continuation instead of absorbing the continuation and the block after it (https://github.com/asciidoctor/asciidoctor.js/issues/1954[#1954])
 * Output an empty label instead of the word `null` in all converters when the attribute that provides the label is unset. This applies to the title of the table of contents (`:toc-title!:`), the label of an admonition (e.g. `:note-caption!:`) and the version label in the footer (`:version-label!:`)
 * Output `arearefs=""` instead of `arearefs="null"` in the `docbook5` converter for an item of a callout list that has no matching callout
+* Load the converter of a built-in backend that is set in the document header (e.g. `:backend: docbook5` or `:backend: manpage`), the conversion failed with `missing converter for backend` unless a previous conversion in the same process had already used that backend
 
 == v4.4.0 (2026-12-06)
 
