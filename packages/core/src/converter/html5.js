@@ -1733,8 +1733,8 @@ Your browser does not support the video tag.
       : '&#160;<b class="caret">&#8250;</b> '
     const submenuJoiner = `</b>${caret}<b class="submenu">`
     const menu = node.getAttribute('menu', '')
-    const submenus = node.getAttribute('submenus')
-    if (!submenus || submenus.length === 0) {
+    const submenus = node.getAttribute('submenus', [])
+    if (submenus.length === 0) {
       const menuitem = node.getAttribute('menuitem')
       if (menuitem != null) {
         return `<span class="menuseq"><b class="menu">${menu}</b>${caret}<b class="menuitem">${menuitem}</b></span>`
