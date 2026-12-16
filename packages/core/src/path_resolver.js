@@ -9,6 +9,7 @@
 
 import { applyLogging, Logger, LoggerManager } from './logging.js'
 import { UriSniffRx } from './rx.js'
+import { lookupTable } from './helpers.js'
 
 const DOT = '.'
 const DOT_DOT = '..'
@@ -39,8 +40,8 @@ export class PathResolver {
     } else {
       this.workingDir = typeof process !== 'undefined' ? process.cwd() : '/'
     }
-    this._partitionPathSys = {}
-    this._partitionPathWeb = {}
+    this._partitionPathSys = lookupTable()
+    this._partitionPathWeb = lookupTable()
   }
 
   /**

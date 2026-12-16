@@ -256,7 +256,7 @@ That's all, folks!`
 That's all, folks!`
       await usingMemoryLogger(async (logger) => {
         const doc = await documentFromString(input)
-        assert.deepEqual(doc.catalog.refs, {})
+        assert.deepEqual(Object.keys(doc.catalog.refs), [])
         assert.equal(logger.messages.length, 0)
       })
     })

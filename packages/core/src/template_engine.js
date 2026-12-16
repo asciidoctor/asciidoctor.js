@@ -16,6 +16,8 @@
 //     }
 //   })
 
+import { lookupTable } from './helpers.js'
+
 /**
  * @typedef {Object} TemplateContext
  * @property {import('./abstract_node.js').AbstractNode} node - the node to convert
@@ -38,7 +40,7 @@
  */
 export const TemplateEngine = {
   /** @type {Record<string, TemplateEngineAdapter>} */
-  registry: {},
+  registry: lookupTable(),
 
   /**
    * Register an adapter for one or more file extensions.

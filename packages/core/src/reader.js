@@ -1292,6 +1292,7 @@ export class PreprocessorReader extends Reader {
       skip = false
     } else {
       const attrs = this._document.attributes
+      const isSet = (attrName) => Object.hasOwn(attrs, attrName)
       if (name === 'ifdef') {
         if (noTarget) {
           this._logError(
@@ -1302,10 +1303,10 @@ export class PreprocessorReader extends Reader {
         }
         skip =
           delimiter === ','
-            ? !target.split(',').some((a) => a in attrs)
+            ? !target.split(',').some(isSet)
             : delimiter === '+'
-              ? target.split('+').some((a) => !(a in attrs))
-              : !(target in attrs)
+              ? target.split('+').some((a) => !isSet(a))
+              : !isSet(target)
       } else if (name === 'ifndef') {
         if (noTarget) {
           this._logError(
@@ -1316,10 +1317,10 @@ export class PreprocessorReader extends Reader {
         }
         skip =
           delimiter === ','
-            ? target.split(',').some((a) => a in attrs)
+            ? target.split(',').some(isSet)
             : delimiter === '+'
-              ? target.split('+').every((a) => a in attrs)
-              : target in attrs
+              ? target.split('+').every(isSet)
+              : isSet(target)
       } else if (name === 'ifeval') {
         if (!noTarget) {
           this._logError(

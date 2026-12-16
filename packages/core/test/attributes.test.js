@@ -53,7 +53,7 @@ describe('Attributes', () => {
 
     test('assigns and substitutes constructor unless overridden via options', async () => {
       const input =
-        '= Test\n\n:constructor: expected-value\n\nValue: {constructor}'
+        '= Test\n:constructor: expected-value\n\nValue: {constructor}'
       for (const [attributes, expected] of [
         [{}, 'expected-value'],
         [{ constructor: 'option-value' }, 'option-value'],

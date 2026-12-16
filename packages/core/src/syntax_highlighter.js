@@ -14,6 +14,8 @@
 //   - Ruby :symbol keys → plain strings throughout.
 //   - highlightjs is always registered; coderay/pygments/rouge are Ruby-only (not ported).
 
+import { lookupTable } from './helpers.js'
+
 // ── SyntaxHighlighterBase ─────────────────────────────────────────────────────
 
 /**
@@ -175,7 +177,7 @@ export class CustomFactory {
    * @param {Object|null} [seedRegistry=null] - initial registry entries
    */
   constructor(seedRegistry = null) {
-    this._registry = seedRegistry ? { ...seedRegistry } : {}
+    this._registry = lookupTable(seedRegistry)
   }
 
   /**
@@ -260,7 +262,7 @@ export class DefaultFactory extends CustomFactory {
     super()
     // _registry (inherited) → custom registrations
     // _defaultRegistry      → built-in registrations (populated by adapters)
-    this._defaultRegistry = {}
+    this._defaultRegistry = lookupTable()
   }
 
   // Register into the built-in layer (called by built-in adapters).
@@ -303,7 +305,7 @@ export class DefaultFactory extends CustomFactory {
    * Clears all custom (user) registrations; built-in adapters are preserved.
    */
   unregisterAll() {
-    this._registry = {}
+    this._registry = lookupTable()
   }
 }
 

@@ -29,7 +29,7 @@ import {
   INLINE_MATH_DELIMITERS,
 } from '../constants.js'
 import { XmlSanitizeRx } from '../rx.js'
-import { extname, isUriish, splitOnce, toInt } from '../helpers.js'
+import { extname, isUriish, lookupTable, splitOnce, toInt } from '../helpers.js'
 import { Stylesheets } from '../stylesheets.js'
 
 // ── Local regex constants ─────────────────────────────────────────────────────
@@ -44,7 +44,7 @@ const DimensionAttributeRx = /\s(?:width|height|style)=(["'])[\s\S]*?\1/g
 
 // ── Quote tag table ───────────────────────────────────────────────────────────
 
-const QUOTE_TAGS = {
+const QUOTE_TAGS = lookupTable({
   monospaced: ['<code>', '</code>', true],
   emphasis: ['<em>', '</em>', true],
   strong: ['<strong>', '</strong>', true],
@@ -55,7 +55,7 @@ const QUOTE_TAGS = {
   subscript: ['<sub>', '</sub>', true],
   asciimath: ['\\$', '\\$'],
   latexmath: ['\\(', '\\)'],
-}
+})
 const DEFAULT_QUOTE_TAG = ['', '']
 
 // ── Html5Converter ────────────────────────────────────────────────────────────

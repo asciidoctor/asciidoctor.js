@@ -19,7 +19,7 @@ import { Inline } from './inline.js'
 import { Callouts } from './callouts.js'
 import { PathResolver } from './path_resolver.js'
 import { Compliance } from './compliance.js'
-import { extname, nextval, toInt } from './helpers.js'
+import { extname, lookupTable, nextval, toInt } from './helpers.js'
 import {
   SafeMode,
   DEFAULT_ATTRIBUTES,
@@ -328,12 +328,12 @@ export class Document extends AbstractBlock {
       this.parentCell = null
       this.catalog = {
         ids: {}, // deprecated
-        refs: {},
+        refs: lookupTable(),
         footnotes: [],
         links: [],
         images: [],
         callouts: new Callouts(),
-        includes: {},
+        includes: lookupTable(),
       }
 
       // Process attribute overrides from options
@@ -408,7 +408,7 @@ export class Document extends AbstractBlock {
     this._reftexts = null
     this.header = null
     this._headerAttributes = null
-    this._counters = {}
+    this._counters = lookupTable()
     this._attributesModified = new Set()
     this._docinfoProcessorExtensions = {}
     const standalone = options.standalone ?? false
@@ -728,7 +728,10 @@ export class Document extends AbstractBlock {
     let nextVal
     if (
       (isLocked && currVal != null) ||
-      ((currVal = this.attributes[name]) != null && currVal !== '')
+      ((currVal = Object.hasOwn(this.attributes, name)
+        ? this.attributes[name]
+        : null) != null &&
+        currVal !== '')
     ) {
       nextVal = this._counters[name] = nextval(currVal)
     } else if (seed != null) {
@@ -916,7 +919,7 @@ export class Document extends AbstractBlock {
       // map for every nested document is quadratic (cells × refs), so only index the
       // refs registered since the last nested document was parsed.
       const { ids } = index
-      const map = (index.map ??= {})
+      const map = (index.map ??= lookupTable())
       while (index.done < ids.length) {
         const id = ids[index.done++]
         const ref = refs[id]
@@ -932,7 +935,7 @@ export class Document extends AbstractBlock {
       }
       return
     }
-    const reftexts = {}
+    const reftexts = lookupTable()
     for (const [id, ref] of Object.entries(refs)) {
       const xreftext = ref.xreftext ? await ref.xreftext() : null
       if (xreftext != null) reftexts[xreftext] ??= id
@@ -1210,7 +1213,7 @@ export class Document extends AbstractBlock {
    */
   setHeaderAttribute(name, value = '', overwrite = true) {
     const target = this._headerAttributes ?? this.attributes
-    if (!overwrite && name in target) return false
+    if (!overwrite && Object.hasOwn(target, name)) return false
     target[name] = value
     return true
   }
@@ -1728,7 +1731,7 @@ export class Document extends AbstractBlock {
     const toRestore = this._headerAttributes
     if (toRestore) {
       for (const key of Object.keys(this.attributes)) {
-        if (!(key in toRestore)) delete this.attributes[key]
+        if (!Object.hasOwn(toRestore, key)) delete this.attributes[key]
       }
       Object.assign(this.attributes, toRestore)
     }
@@ -1749,7 +1752,9 @@ export class Document extends AbstractBlock {
    * @returns {string|undefined} The previous value, or undefined if not present or locked.
    */
   removeAttribute(name) {
-    const prev = this.attributes[name]
+    const prev = Object.hasOwn(this.attributes, name)
+      ? this.attributes[name]
+      : undefined
     this.deleteAttribute(name)
     return prev
   }

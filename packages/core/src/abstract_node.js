@@ -171,11 +171,15 @@ export class AbstractNode {
    */
   getAttribute(name, defaultValue = null, fallbackName = null) {
     const key = String(name)
-    const val = this.attributes[key]
+    const attrs = this.attributes
+    const val = Object.hasOwn(attrs, key) ? attrs[key] : null
     if (val != null) return val
     if (fallbackName && this._parent) {
       const fallbackKey = String(fallbackName === true ? name : fallbackName)
-      const docVal = this.document.attributes[fallbackKey]
+      const docAttrs = this.document.attributes
+      const docVal = Object.hasOwn(docAttrs, fallbackKey)
+        ? docAttrs[fallbackKey]
+        : null
       if (docVal != null) return docVal
     }
     return defaultValue
@@ -202,24 +206,23 @@ export class AbstractNode {
    */
   hasAttribute(name, expectedValue = null, fallbackName = null) {
     const key = String(name)
+    const attrs = this.attributes
+    const docAttrs =
+      fallbackName && this._parent ? this.document.attributes : null
+    const fallbackKey = docAttrs
+      ? String(fallbackName === true ? name : fallbackName)
+      : null
     if (expectedValue != null && expectedValue !== false) {
       const val =
-        this.attributes[key] ??
-        (fallbackName && this._parent
-          ? this.document.attributes[
-              String(fallbackName === true ? name : fallbackName)
-            ]
+        (Object.hasOwn(attrs, key) ? attrs[key] : null) ??
+        (docAttrs && Object.hasOwn(docAttrs, fallbackKey)
+          ? docAttrs[fallbackKey]
           : null)
       return expectedValue === val
     }
     return (
-      key in this.attributes ||
-      !!(
-        fallbackName &&
-        this._parent &&
-        String(fallbackName === true ? name : fallbackName) in
-          this.document.attributes
-      )
+      Object.hasOwn(attrs, key) ||
+      !!(docAttrs && Object.hasOwn(docAttrs, fallbackKey))
     )
   }
 
@@ -233,7 +236,8 @@ export class AbstractNode {
    *   Subclasses (e.g. `Document`) may return the resolved value string or `null` when the attribute is locked.
    */
   setAttribute(name, value = '', overwrite = true) {
-    if (overwrite === false && name in this.attributes) return false
+    if (overwrite === false && Object.hasOwn(this.attributes, name))
+      return false
     this.attributes[name] = value
     return true
   }
@@ -245,7 +249,7 @@ export class AbstractNode {
    */
   isAttribute(name, expectedValue = null) {
     if (expectedValue != null) return this.getAttribute(name) === expectedValue
-    return name in this.attributes
+    return Object.hasOwn(this.attributes, name)
   }
 
   /**
@@ -255,7 +259,9 @@ export class AbstractNode {
    * @returns {*} the previous value, or `undefined` if the attribute was not present.
    */
   removeAttribute(name) {
-    const val = this.attributes[name]
+    const val = Object.hasOwn(this.attributes, name)
+      ? this.attributes[name]
+      : undefined
     delete this.attributes[name]
     return val
   }
