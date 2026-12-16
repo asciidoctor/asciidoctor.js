@@ -19,6 +19,8 @@
 // they do not need a direct dependency on rx.js.
 export * from './rx.js'
 
+import { lookupTable } from './helpers.js'
+
 import {
   CC_ALL,
   CC_WORD,
@@ -186,23 +188,23 @@ export const DEFAULT_STYLESHEET_KEYS = new Set(['', 'DEFAULT'])
 export const DEFAULT_STYLESHEET_NAME = 'asciidoctor.css'
 
 // Maps legacy backend aliases to the canonical backend name.
-export const BACKEND_ALIASES = {
+export const BACKEND_ALIASES = lookupTable({
   html: 'html5',
   docbook: 'docbook5',
-}
+})
 
 // Default page widths (points) used when computing absolute column widths.
-export const DEFAULT_PAGE_WIDTHS = { docbook: 425 }
+export const DEFAULT_PAGE_WIDTHS = lookupTable({ docbook: 425 })
 
 // Default output file extensions per base backend.
-export const DEFAULT_EXTENSIONS = {
+export const DEFAULT_EXTENSIONS = lookupTable({
   html: '.html',
   docbook: '.xml',
   pdf: '.pdf',
   epub: '.epub',
   manpage: '.man',
   asciidoc: '.adoc',
-}
+})
 
 // File extensions that are recognized as AsciiDoc documents.
 // TODO: .txt should be deprecated
@@ -311,12 +313,12 @@ export const DELIMITED_BLOCK_TAILS = Object.fromEntries(
 // ── Captions ──────────────────────────────────────────────────────────────────
 // Maps block context to the document attribute that holds its caption prefix.
 // NOTE: 'figure' key is a string for historical reasons (used by image blocks).
-export const CAPTION_ATTRIBUTE_NAMES = {
+export const CAPTION_ATTRIBUTE_NAMES = lookupTable({
   example: 'example-caption',
   figure: 'figure-caption',
   listing: 'listing-caption',
   table: 'table-caption',
-}
+})
 
 // ── Layout breaks ─────────────────────────────────────────────────────────────
 export const LAYOUT_BREAK_CHARS = {
@@ -348,12 +350,12 @@ export const ORDERED_LIST_STYLES = [
 ]
 
 // Maps an ordered list style name to its CSS list-style-type keyword.
-export const ORDERED_LIST_KEYWORDS = {
+export const ORDERED_LIST_KEYWORDS = lookupTable({
   loweralpha: 'a',
   lowerroman: 'i',
   upperalpha: 'A',
   upperroman: 'I',
-}
+})
 
 // ── Inline markers ────────────────────────────────────────────────────────────
 export const ATTR_REF_HEAD = '{'
@@ -364,15 +366,15 @@ export const LINE_CONTINUATION = ' \\'
 export const LINE_CONTINUATION_LEGACY = ' +'
 
 // ── Math / STEM ───────────────────────────────────────────────────────────────
-export const BLOCK_MATH_DELIMITERS = {
+export const BLOCK_MATH_DELIMITERS = lookupTable({
   asciimath: ['\\$', '\\$'],
   latexmath: ['\\[', '\\]'],
-}
+})
 
-export const INLINE_MATH_DELIMITERS = {
+export const INLINE_MATH_DELIMITERS = lookupTable({
   asciimath: ['\\$', '\\$'],
   latexmath: ['\\(', '\\)'],
-}
+})
 
 // Maps STEM type aliases to canonical type names.
 // Accessing an unknown key returns 'asciimath' (mirrors Ruby Hash#default).

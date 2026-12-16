@@ -45,6 +45,7 @@ import {
   basename,
   encodeUriComponent,
   isExtname,
+  lookupTable,
   rubySplit,
   toInt,
 } from './helpers.js'
@@ -72,14 +73,14 @@ const REFTEXT_SUBS = Object.freeze([
 ])
 const VERBATIM_SUBS = Object.freeze(['specialcharacters', 'callouts'])
 
-const SUB_GROUPS = {
+const SUB_GROUPS = lookupTable({
   none: NO_SUBS,
   normal: NORMAL_SUBS,
   verbatim: VERBATIM_SUBS,
   specialchars: BASIC_SUBS,
-}
+})
 
-const SUB_HINTS = {
+const SUB_HINTS = lookupTable({
   a: 'attributes',
   m: 'macros',
   n: 'normal',
@@ -88,12 +89,12 @@ const SUB_HINTS = {
   r: 'replacements',
   c: 'specialcharacters',
   v: 'verbatim',
-}
+})
 
-const SUB_OPTIONS = {
+const SUB_OPTIONS = lookupTable({
   block: [...Object.keys(SUB_GROUPS), ...NORMAL_SUBS, 'callouts'],
   inline: [...Object.keys(SUB_GROUPS), ...NORMAL_SUBS],
-}
+})
 
 // control characters used as placeholders
 const CAN = '\u0018'

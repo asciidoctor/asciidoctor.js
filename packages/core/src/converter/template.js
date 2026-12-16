@@ -105,7 +105,9 @@ export class TemplateConverter extends ConverterBase {
    */
   async convert(node, templateName = null, opts = null) {
     const name = templateName ?? node.nodeName
-    const template = this._templates[name]
+    const template = Object.hasOwn(this._templates, name)
+      ? this._templates[name]
+      : undefined
     if (!template)
       throw new Error(
         `Could not find a custom template to handle transform: ${name}`

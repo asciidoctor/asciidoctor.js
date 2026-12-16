@@ -12,12 +12,12 @@
 import { ConverterBase } from '../converter.js'
 import { XmlSanitizeRx } from '../rx.js'
 import { AttributeList } from '../attribute_list.js'
-import { toInt } from '../helpers.js'
+import { lookupTable, toInt } from '../helpers.js'
 
 const LF = '\n'
 
 // default represents variablelist
-const DLIST_TAGS = {
+const DLIST_TAGS = lookupTable({
   qanda: {
     list: 'qandaset',
     entry: 'qandaentry',
@@ -31,7 +31,7 @@ const DLIST_TAGS = {
     term: 'glossterm',
     item: 'glossdef',
   },
-}
+})
 const DLIST_TAGS_DEFAULT = {
   list: 'variablelist',
   entry: 'varlistentry',
@@ -39,7 +39,7 @@ const DLIST_TAGS_DEFAULT = {
   item: 'listitem',
 }
 
-const QUOTE_TAGS = {
+const QUOTE_TAGS = lookupTable({
   monospaced: ['<literal>', '</literal>'],
   emphasis: ['<emphasis>', '</emphasis>', true],
   strong: ['<emphasis role="strong">', '</emphasis>', true],
@@ -48,13 +48,13 @@ const QUOTE_TAGS = {
   mark: ['<emphasis role="marked">', '</emphasis>'],
   superscript: ['<superscript>', '</superscript>'],
   subscript: ['<subscript>', '</subscript>'],
-}
+})
 const QUOTE_TAGS_DEFAULT = ['', '', true]
 
-const MANPAGE_SECTION_TAGS = {
+const MANPAGE_SECTION_TAGS = lookupTable({
   section: 'refsection',
   synopsis: 'refsynopsisdiv',
-}
+})
 const TABLE_PI_NAMES = ['dbhtml', 'dbfo', 'dblatex']
 
 const CopyrightRx = /^(.+?)(?: ((?:\d{4}-)?\d{4}))?$/

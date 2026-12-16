@@ -183,6 +183,18 @@ export function toInt(val: string | number): number;
  */
 export function toFloat(val: string | number): number;
 /**
+ * Create a lookup table, an object without a prototype that only finds the entries it stores.
+ *
+ * A plain object also finds the properties it inherits from Object.prototype (e.g.
+ * `constructor`, `toString`, `__proto__`). Use a lookup table wherever the key comes from
+ * the document or from the API (an id, a path, a style, a backend name), like a Ruby Hash.
+ *
+ * @template [T={}]
+ * @param {T} [entries] - the initial entries of the table
+ * @returns {T} the lookup table
+ */
+export function lookupTable<T = {}>(entries?: T): T;
+/**
  * Get the next value in a sequence.
  *
  * Handles integer sequences (numeric increment) and alphabetic sequences

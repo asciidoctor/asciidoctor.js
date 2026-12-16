@@ -14,6 +14,7 @@
 import { applyLogging, Logger, LoggerManager } from './logging.js'
 import { DEFAULT_EXTENSIONS } from './constants.js'
 import { TrailingDigitsRx } from './rx.js'
+import { lookupTable } from './helpers.js'
 
 // ── BackendTraits mixin ───────────────────────────────────────────────────────
 
@@ -169,7 +170,7 @@ export function normalizeConverter(converter, backend) {
  */
 export class CustomFactory {
   constructor(seedRegistry = null) {
-    this._registry = {}
+    this._registry = lookupTable()
     this._catchAll = null
     if (seedRegistry) {
       const star = seedRegistry['*']
@@ -295,7 +296,7 @@ export class CustomFactory {
    * Unregister all converters.
    */
   unregisterAll() {
-    this._registry = {}
+    this._registry = lookupTable()
     this._catchAll = null
   }
 }
@@ -316,7 +317,7 @@ async function _importBuiltinConverter(backend) {
 export class DefaultFactory extends CustomFactory {
   constructor() {
     super()
-    this._defaultRegistry = {} // separate from CustomFactory._registry (for unregisterAll)
+    this._defaultRegistry = lookupTable() // separate from CustomFactory._registry (for unregisterAll)
   }
 
   register(converter, ...backends) {
@@ -412,7 +413,7 @@ export class DefaultFactory extends CustomFactory {
 
   unregisterAll() {
     // Keep built-in entries; clear only custom and catch-all
-    this._registry = {}
+    this._registry = lookupTable()
     this._catchAll = null
   }
 }
