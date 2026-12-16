@@ -100,6 +100,28 @@ describe('convert() writing to file', () => {
     })
   })
 
+  test('to_dir alone writes file named from outfilesuffix if docname is not set', async () => {
+    await withTmpDir(async (dir) => {
+      await convert('Hello', { safe: 'unsafe', to_dir: dir })
+      assert.deepEqual(await readdir(dir), ['.html'])
+    })
+  })
+
+  test('should not output undefined if the directory of to_file does not exist', async () => {
+    await withTmpDir(async (dir) => {
+      await assert.rejects(
+        convert('Hello', {
+          safe: 'unsafe',
+          to_file: join(dir, 'nope/out.html'),
+        }),
+        {
+          message:
+            'target directory does not exist:  (hint: set mkdirs option)',
+        }
+      )
+    })
+  })
+
   test('to_dir + to_file writes to named file in directory', async () => {
     await withTmpDir(async (dir) => {
       const doc = await convert('Hello', {

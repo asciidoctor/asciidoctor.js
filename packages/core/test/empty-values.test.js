@@ -10,7 +10,13 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { Extensions, Html5Converter } from '../src/index.js'
+import {
+  Extensions,
+  Html5Converter,
+  Inline,
+  List,
+  ListItem,
+} from '../src/index.js'
 import {
   Processor,
   MacroProcessorDsl,
@@ -327,6 +333,36 @@ describe('Empty attribute values', () => {
   })
 
   describe('Document attributes', () => {
+    test('should output empty docyear and localyear if the date does not start with a year', async () => {
+      const output = await convertStringToEmbedded('{docyear}|{localyear}', {
+        attributes: { docdate: '31/12/1999', localdate: '31/12/1999' },
+      })
+      assert.ok(output.includes('<p>|</p>'), output)
+    })
+
+    test('should set safe-mode- attribute if the safe level has no name', async () => {
+      const doc = await documentFromString('x', { safe: 5 })
+      assert.equal(doc.getAttribute('safe-mode-'), '')
+      assert.equal(doc.hasAttribute('safe-mode-undefined'), false)
+    })
+
+    test('should not output null in the message for a malformed preprocessor directive', async () => {
+      await usingMemoryLogger(async (logger) => {
+        await convertStringToEmbedded(
+          'ifdef::[]\n\nifndef::[]\n\nifeval::a[]\n\nifeval::[]'
+        )
+        assert.deepEqual(
+          logger.messages.map((m) => m.message.text),
+          [
+            'malformed preprocessor directive - missing target: ifdef::[]',
+            'malformed preprocessor directive - missing target: ifndef::[]',
+            'malformed preprocessor directive - target not permitted: ifeval::a[]',
+            'malformed preprocessor directive - missing expression: ifeval::[]',
+          ]
+        )
+      })
+    })
+
     test('should set doctitle attribute to empty title', async () => {
       const output = await convertStringToEmbedded(':title:\n\nA{doctitle}B')
       assert.ok(output.includes('<p>AB</p>'))
@@ -741,6 +777,163 @@ describe('Empty attribute values', () => {
         { backend: 'manpage' }
       )
       assert.ok(output.includes('.B \\fP: Title\n'), output)
+    })
+  })
+
+  // Convert a node that was created without text (e.g. by an extension) with each backend.
+  const NODES_WITHOUT_TEXT = [
+    ['quoted', { type: 'strong' }],
+    ['quoted', { type: 'emphasis', attributes: { role: 'r' } }],
+    ['quoted', { type: 'monospaced', id: 'i' }],
+    ['quoted', { type: 'mark' }],
+    ['quoted', { type: 'superscript' }],
+    ['quoted', { type: 'subscript' }],
+    ['quoted', { type: 'double' }],
+    ['quoted', { type: 'single' }],
+    ['quoted', { type: 'unquoted' }],
+    ['quoted', { type: 'asciimath' }],
+    ['quoted', { type: 'latexmath' }],
+    ['button', {}],
+    ['break', {}],
+    ['callout', {}],
+    ['anchor', { type: 'xref', target: null }],
+    ['anchor', { type: 'ref' }],
+    ['anchor', { type: 'link', target: null }],
+    ['anchor', { type: 'bibref' }],
+    ['footnote', { type: 'xref' }],
+    ['indexterm', { type: 'visible' }],
+    ['indexterm', { attributes: { terms: [] } }],
+    ['menu', { attributes: { menu: 'm', submenus: ['s'] } }],
+  ]
+
+  const convertNodesWithoutText = async (backend) => {
+    const doctype = backend === 'manpage' ? 'manpage' : 'article'
+    const input = '= foo(1)\n\n== NAME\n\nfoo - bar\n\n== Section\n\nx'
+    const result = []
+    for (const [context, opts] of NODES_WITHOUT_TEXT) {
+      const doc = await documentFromString(input, { backend, doctype })
+      const para = doc.blocks.at(-1).blocks[0]
+      const inline = new Inline(para, context, null, structuredClone(opts))
+      // NOTE Asciidoctor fails to convert a link without text to a man page
+      const skip = backend === 'manpage' && opts.type === 'link'
+      result.push(skip ? null : await inline.convert())
+    }
+    for (const context of ['ulist', 'olist', 'colist', 'dlist']) {
+      for (const style of context === 'dlist'
+        ? [null, 'horizontal', 'qanda']
+        : [null]) {
+        const doc = await documentFromString(input, { backend, doctype })
+        const list = new List(doc.blocks.at(-1), context)
+        list.style = style
+        if (context === 'dlist') {
+          list.blocks.push([[new ListItem(list)], new ListItem(list)])
+        } else if (backend === 'manpage') {
+          // NOTE Asciidoctor fails to convert a list item without text to a man page
+          continue
+        } else {
+          const item = new ListItem(list)
+          if (context === 'ulist') {
+            list.setAttribute('checklist-option', '')
+            item.setAttribute('checkbox', '')
+          }
+          list.blocks.push(item)
+        }
+        result.push(await list.convert())
+      }
+    }
+    return result
+  }
+
+  const assertNoMissingValue = (output) => {
+    for (const fragment of output) {
+      assert.doesNotMatch(String(fragment ?? ''), /null|undefined/)
+    }
+  }
+
+  describe('Nodes without text', () => {
+    test('should not output null in HTML', async () => {
+      const output = await convertNodesWithoutText('html5')
+      assertNoMissingValue(output)
+      assert.equal(output[0], '<strong></strong>')
+      assert.equal(output[1], '<em class="r"></em>')
+      assert.equal(output[2], '<code id="i"></code>')
+      assert.equal(output[6], '&#8220;&#8221;')
+      assert.equal(output[8], '')
+      assert.equal(output[11], '<b class="button"></b>')
+      assert.equal(output[12], '<br>')
+      assert.equal(output[13], '<b class="conum">()</b>')
+      assert.equal(output[15], '<a id=""></a>')
+      assert.equal(output[16], '<a href=""></a>')
+      assert.equal(output[17], '<a id=""></a>[]')
+      assert.ok(
+        output[22].includes('<li>\n<p>&#10063; </p>\n</li>'),
+        output[22]
+      )
+      assert.ok(
+        output[23].includes('<ol class="">\n<li>\n<p></p>\n</li>'),
+        output[23]
+      )
+      assert.ok(output[25].includes('<dt class="hdlist1"></dt>'), output[25])
+      assert.ok(output[27].includes('<p><em></em></p>'), output[27])
+    })
+
+    test('should not output null in semantic HTML', async () => {
+      assertNoMissingValue(await convertNodesWithoutText('semantic-html5'))
+    })
+
+    test('should not output null or undefined in DocBook', async () => {
+      const output = await convertNodesWithoutText('docbook5')
+      assertNoMissingValue(output)
+      assert.equal(output[0], '<emphasis role="strong"></emphasis>')
+      assert.equal(
+        output[9],
+        '<inlineequation><mathphrase><![CDATA[]]></mathphrase></inlineequation>'
+      )
+      assert.equal(output[15], '<anchor xreflabel="[]"/>')
+      assert.equal(output[20], '<indexterm>\n<primary></primary>\n</indexterm>')
+    })
+
+    test('should not output null in a man page', async () => {
+      assertNoMissingValue(await convertNodesWithoutText('manpage'))
+    })
+
+    test('should output empty primary term in DocBook if index term is empty', async () => {
+      const output = await convertStringToEmbedded('((())) x', {
+        backend: 'docbook5',
+      })
+      assert.ok(
+        output.includes('<indexterm>\n<primary></primary>\n</indexterm> x'),
+        output
+      )
+    })
+
+    test('should not output null if an inline macro creates a node without text', async () => {
+      const registry = Extensions.create()
+      registry.inlineMacro('empty', function () {
+        this.process((parent, target) =>
+          this.createInline(parent, 'quoted', null, { type: target })
+        )
+      })
+      const output = await convertStringToEmbedded(
+        'a empty:strong[] empty:unquoted[] b',
+        { extension_registry: registry }
+      )
+      assert.ok(output.includes('<p>a <strong></strong>  b</p>'), output)
+    })
+
+    test('should not output null if a list item is created without text', async () => {
+      const registry = Extensions.create()
+      registry.blockMacro('items', function () {
+        this.process((parent) => {
+          const list = this.createList(parent, 'ulist')
+          list.append(this.createListItem(list))
+          return list
+        })
+      })
+      const output = await convertStringToEmbedded('items::x[]', {
+        extension_registry: registry,
+      })
+      assert.ok(output.includes('<li>\n<p></p>\n</li>'), output)
     })
   })
 

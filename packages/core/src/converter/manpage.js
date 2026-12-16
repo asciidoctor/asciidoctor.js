@@ -721,28 +721,28 @@ ${this.manify(await node.content(), { whitespace: 'preserve' })}
   }
 
   async convert_inline_break(node) {
-    return `${node.text}${LF}${ESC_FS}br`
+    return `${node.text ?? ''}${LF}${ESC_FS}br`
   }
 
   async convert_inline_button(node) {
-    return `<${ESC_BS}fB>[${ESC_BS}0${node.text}${ESC_BS}0]</${ESC_BS}fP>`
+    return `<${ESC_BS}fB>[${ESC_BS}0${node.text ?? ''}${ESC_BS}0]</${ESC_BS}fP>`
   }
 
   async convert_inline_callout(node) {
-    return `<${ESC_BS}fB>(${node.text})<${ESC_BS}fP>`
+    return `<${ESC_BS}fB>(${node.text ?? ''})<${ESC_BS}fP>`
   }
 
   async convert_inline_footnote(node) {
     const index = node.getAttribute('index')
     if (index) return `[${index}]`
-    if (node.type === 'xref') return `[${node.text}]`
+    if (node.type === 'xref') return `[${node.text ?? ''}]`
     return null
   }
 
   async convert_inline_image(node) {
     return node.hasAttribute('link')
-      ? `[${node.getAttribute('alt')}] <${node.getAttribute('link')}>`
-      : `[${node.getAttribute('alt')}]`
+      ? `[${node.getAttribute('alt', '')}] <${node.getAttribute('link')}>`
+      : `[${node.getAttribute('alt', '')}]`
   }
 
   async convert_inline_indexterm(node) {
@@ -762,9 +762,9 @@ ${this.manify(await node.content(), { whitespace: 'preserve' })}
       const submenuPath = submenus
         .map((item) => `<${ESC_BS}fI>${item}</${ESC_BS}fP>`)
         .join(caret)
-      return `<${ESC_BS}fI>${menu}</${ESC_BS}fP>${caret}${submenuPath}${caret}<${ESC_BS}fI>${node.getAttribute('menuitem')}</${ESC_BS}fP>`
+      return `<${ESC_BS}fI>${menu}</${ESC_BS}fP>${caret}${submenuPath}${caret}<${ESC_BS}fI>${node.getAttribute('menuitem', '')}</${ESC_BS}fP>`
     } else if (node.getAttribute('menuitem')) {
-      return `<${ESC_BS}fI>${menu}${caret}${node.getAttribute('menuitem')}</${ESC_BS}fP>`
+      return `<${ESC_BS}fI>${menu}${caret}${node.getAttribute('menuitem', '')}</${ESC_BS}fP>`
     } else {
       return `<${ESC_BS}fI>${menu}</${ESC_BS}fP>`
     }
@@ -774,15 +774,15 @@ ${this.manify(await node.content(), { whitespace: 'preserve' })}
   async convert_inline_quoted(node) {
     switch (node.type) {
       case 'emphasis':
-        return `<${ESC_BS}fI>${node.text}</${ESC_BS}fP>`
+        return `<${ESC_BS}fI>${node.text ?? ''}</${ESC_BS}fP>`
       case 'strong':
-        return `<${ESC_BS}fB>${node.text}</${ESC_BS}fP>`
+        return `<${ESC_BS}fB>${node.text ?? ''}</${ESC_BS}fP>`
       case 'monospaced':
-        return `<${ESC_BS}f(CR>${node.text}</${ESC_BS}fP>`
+        return `<${ESC_BS}f(CR>${node.text ?? ''}</${ESC_BS}fP>`
       case 'single':
-        return `<${ESC_BS}(oq>${node.text}</${ESC_BS}(cq>`
+        return `<${ESC_BS}(oq>${node.text ?? ''}</${ESC_BS}(cq>`
       case 'double':
-        return `<${ESC_BS}(lq>${node.text}</${ESC_BS}(rq>`
+        return `<${ESC_BS}(lq>${node.text ?? ''}</${ESC_BS}(rq>`
       default:
         return node.text
     }

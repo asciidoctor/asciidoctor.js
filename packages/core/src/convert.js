@@ -123,7 +123,7 @@ export async function convert(input, options = {}) {
     outdir = nodePath.dirname(siblingPath)
     outfile = nodePath.join(
       outdir,
-      `${doc.attributes.docname}${doc.outfilesuffix}`
+      `${doc.attributes.docname ?? ''}${doc.outfilesuffix ?? ''}`
     )
     if (outfile === siblingPath) {
       throw new Error(
@@ -153,7 +153,7 @@ export async function convert(input, options = {}) {
       } else {
         outfile = nodePath.join(
           outdir,
-          `${doc.attributes.docname}${doc.outfilesuffix}`
+          `${doc.attributes.docname ?? ''}${doc.outfilesuffix ?? ''}`
         )
       }
     } else if (toFile) {
@@ -180,7 +180,7 @@ export async function convert(input, options = {}) {
       if (!(await _isDirectory(outdir))) {
         // NOTE we intentionally refer to the directory as it was passed to the API
         throw new Error(
-          `target directory does not exist: ${toDir} (hint: set mkdirs option)`
+          `target directory does not exist: ${toDir ?? ''} (hint: set mkdirs option)`
         )
       }
     }

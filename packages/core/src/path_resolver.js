@@ -335,7 +335,7 @@ export class PathResolver {
               }
             } else {
               throw new SecurityError(
-                `${targetName} ${target} refers to location outside jail: ${jail} (disallowed in safe mode)`
+                `${targetName} ${target ?? ''} refers to location outside jail: ${jail} (disallowed in safe mode)`
               )
             }
           } else {
@@ -361,7 +361,7 @@ export class PathResolver {
         return this.joinPath(jailSegments.concat(targetSegments), jailRoot)
       } else {
         throw new SecurityError(
-          `${targetName} ${target} is outside of jail: ${jail} (disallowed in safe mode)`
+          `${targetName} ${target ?? ''} is outside of jail: ${jail} (disallowed in safe mode)`
         )
       }
     }
