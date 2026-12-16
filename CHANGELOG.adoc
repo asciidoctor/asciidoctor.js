@@ -20,6 +20,7 @@ Bug Fixes::
 ** the primary term of an empty index term (e.g. `((()))`) in the `docbook5` converter
 ** the message logged for a malformed `ifdef`, `ifndef` or `ifeval` directive (e.g. `ifdef::[]`)
 ** an inline node or a list item created without text by an extension (e.g. `createInline(parent, 'quoted', null, { type: 'strong' })` or `createListItem(list)`), in all converters
+** an inline menu node created without the `menu` attribute by an extension. A menu node created without the `submenus` attribute is also handled as a menu without submenus in all converters, the `semantic-html5` converter failed with a `TypeError`
 ** the name of the output file when `to_dir` is set and the document has no `docname`, which was `undefined.html`
 ** the message of the error thrown when the directory of `to_file` does not exist, the message of the error thrown when a path is outside of the jail, and the line information of a cursor that has no path
 ** the name of the `safe-mode-` attribute when the safe level has no name (e.g. `safe: 5`), which was `safe-mode-undefined`

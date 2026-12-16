@@ -1430,7 +1430,7 @@ ${img}
     const caret = '&#160;<b class="caret">&#8250;</b> '
     const submenuJoiner = `</b>${caret}<b class="submenu">`
     const menu = node.getAttribute('menu', '')
-    const submenus = node.getAttribute('submenus')
+    const submenus = node.getAttribute('submenus', [])
     if (submenus.length === 0) {
       const menuitem = node.getAttribute('menuitem')
       if (menuitem != null) {

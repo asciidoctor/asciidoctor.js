@@ -757,8 +757,8 @@ ${this.manify(await node.content(), { whitespace: 'preserve' })}
   async convert_inline_menu(node) {
     const caret = `${ESC_BS}0${ESC_BS}(fc${ESC_BS}0`
     const menu = node.getAttribute('menu', '')
-    const submenus = node.getAttribute('submenus')
-    if (submenus && submenus.length > 0) {
+    const submenus = node.getAttribute('submenus', [])
+    if (submenus.length > 0) {
       const submenuPath = submenus
         .map((item) => `<${ESC_BS}fI>${item}</${ESC_BS}fP>`)
         .join(caret)

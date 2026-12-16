@@ -900,6 +900,23 @@ describe('Empty attribute values', () => {
       assertNoMissingValue(await convertNodesWithoutText('manpage'))
     })
 
+    test('should convert a menu node without the submenus attribute', async () => {
+      const expected = {
+        html5: '<b class="menuref">File</b>',
+        'semantic-html5':
+          '<span class="menu-seq"><b class="menu">File</b></span>',
+        docbook5: '<guimenu>File</guimenu>',
+        manpage: '<\u001b\\fI>File</\u001b\\fP>',
+      }
+      for (const [backend, output] of Object.entries(expected)) {
+        const doc = await documentFromString('x', { backend })
+        const inline = new Inline(doc.blocks[0], 'menu', null, {
+          attributes: { menu: 'File' },
+        })
+        assert.equal(await inline.convert(), output, backend)
+      }
+    })
+
     test('should output empty primary term in DocBook if index term is empty', async () => {
       const output = await convertStringToEmbedded('((())) x', {
         backend: 'docbook5',
