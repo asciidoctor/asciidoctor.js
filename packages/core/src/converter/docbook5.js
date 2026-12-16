@@ -189,7 +189,7 @@ export class DocBook5Converter extends ConverterBase {
     )
     if (node.hasTitle()) result.push(`<title>${node.title}</title>`)
     for (const item of node.getItems()) {
-      result.push(`<callout arearefs="${item.getAttribute('coids')}">`)
+      result.push(`<callout arearefs="${item.getAttribute('coids', '')}">`)
       result.push(`<para>${item.getText()}</para>`)
       if (item.hasBlocks()) result.push(await item.content())
       result.push('</callout>')

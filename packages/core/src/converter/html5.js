@@ -268,7 +268,7 @@ export default class Html5Converter extends ConverterBase {
           node.hasAttribute('toc-placement', 'auto')
         ) {
           result.push(`<div id="toc" class="${node.getAttribute('toc-class', 'toc')}">
-<div id="toctitle">${node.getAttribute('toc-title')}</div>
+<div id="toctitle">${node.getAttribute('toc-title', '')}</div>
 ${await node.converter.convert(node, 'outline')}
 </div>`)
         }
@@ -320,7 +320,7 @@ ${await node.converter.convert(node, 'outline')}
           node.hasAttribute('toc-placement', 'auto')
         ) {
           result.push(`<div id="toc" class="${node.getAttribute('toc-class', 'toc')}">
-<div id="toctitle">${node.getAttribute('toc-title')}</div>
+<div id="toctitle">${node.getAttribute('toc-title', '')}</div>
 ${await node.converter.convert(node, 'outline')}
 </div>`)
         }
@@ -348,7 +348,7 @@ ${await node.content()}
       result.push('<div id="footer-text">')
       if (node.hasAttribute('revnumber')) {
         result.push(
-          `${node.getAttribute('version-label')} ${node.getAttribute('revnumber')}${br}`
+          `${node.getAttribute('version-label', '')} ${node.getAttribute('revnumber')}${br}`
         )
       }
       if (node.hasAttribute('last-update-label') && !reproducible) {
@@ -443,7 +443,7 @@ MathJax.Hub.Register.StartupHook("AsciiMath Jax Ready", function () {
       const tocP = node.getAttribute('toc-placement')
       if (tocP !== 'macro' && tocP !== 'preamble') {
         result.push(`<div id="toc" class="toc">
-<div id="toctitle">${node.getAttribute('toc-title')}</div>
+<div id="toctitle">${node.getAttribute('toc-title', '')}</div>
 ${await node.converter.convert(node, 'outline')}
 </div>`)
       }
@@ -614,12 +614,12 @@ ${await node.content()}
         node.document.hasAttribute('icons', 'font') &&
         !node.hasAttribute('icon')
       ) {
-        label = `<i class="fa icon-${name}" title="${node.getAttribute('textlabel')}"></i>`
+        label = `<i class="fa icon-${name}" title="${node.getAttribute('textlabel', '')}"></i>`
       } else {
-        label = `<img src="${await node.iconUri(name)}" title="${node.getAttribute('textlabel')}" alt="${node.getAttribute('textlabel')}"${this._voidSlash}>`
+        label = `<img src="${await node.iconUri(name)}" title="${node.getAttribute('textlabel', '')}" alt="${node.getAttribute('textlabel', '')}"${this._voidSlash}>`
       }
     } else {
-      label = `<div class="title">${node.getAttribute('textlabel')}</div>`
+      label = `<div class="title">${node.getAttribute('textlabel', '')}</div>`
     }
     return `<div${idAttr} class="admonitionblock ${name}${node.role != null ? ` ${node.role}` : ''}">
 <table>
@@ -1093,7 +1093,7 @@ ${await node.content()}
     ) {
       toc = `
 <div id="toc" class="${doc.getAttribute('toc-class', 'toc')}">
-<div id="toctitle">${doc.getAttribute('toc-title')}</div>
+<div id="toctitle">${doc.getAttribute('toc-title', '')}</div>
 ${await doc.converter.convert(doc, 'outline')}
 </div>`
     }
@@ -1270,7 +1270,9 @@ ${titleElement}${await node.content()}
       idAttr = ' id="toc"'
       titleIdAttr = ' id="toctitle"'
     }
-    const title = node.hasTitle() ? node.title : doc.getAttribute('toc-title')
+    const title = node.hasTitle()
+      ? node.title
+      : doc.getAttribute('toc-title', '')
     const levels = node.hasAttribute('levels')
       ? toInt(node.getAttribute('levels'))
       : null
