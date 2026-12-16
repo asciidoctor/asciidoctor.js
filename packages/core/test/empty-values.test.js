@@ -519,6 +519,43 @@ describe('Empty attribute values', () => {
       const output = await convertString('= Doc\n:toc:\n\n[id=]\n== Foo\n\nx')
       assert.ok(output.includes('<li><a href="#">Foo</a></li>'))
     })
+
+    test('should output empty label if label attribute is unset', async () => {
+      // toc-title: automatic toc, toc in the preamble, toc macro and manpage
+      const sections = '== A\n\nx'
+      let output = await convertString(
+        `= Doc\n:toc:\n:toc-title!:\n\n${sections}`
+      )
+      assert.ok(output.includes('<div id="toctitle"></div>'))
+      output = await convert(`= Doc\n:toc:\n:toc-title!:\n\n${sections}`)
+      assert.ok(output.includes('<div id="toctitle"></div>'))
+      output = await convertString(
+        `= Doc\n:toc: preamble\n:toc-title!:\n\npreamble\n\n${sections}`
+      )
+      assert.ok(output.includes('<div id="toctitle"></div>'))
+      output = await convertString(
+        `= Doc\n:toc: macro\n:toc-title!:\n\ntoc::[]\n\n${sections}`
+      )
+      assert.ok(output.includes('<div id="toctitle" class="title"></div>'))
+      output = await convertString(
+        `= foo(1)\n:toc:\n:toc-title!:\n\n== NAME\n\nfoo - bar\n\n${sections}`,
+        { doctype: 'manpage' }
+      )
+      assert.ok(output.includes('<div id="toctitle"></div>'))
+
+      output = await convertString(
+        '= Doc\n:revnumber: 1.0\n:version-label!:\n\nx'
+      )
+      assert.ok(output.includes('<div id="footer-text">\n 1.0<br>'))
+
+      const note = ':note-caption!:\n\nNOTE: x'
+      output = await convert(note)
+      assert.ok(output.includes('<div class="title"></div>'))
+      output = await convert(`:icons: font\n${note}`)
+      assert.ok(output.includes('<i class="fa icon-note" title=""></i>'))
+      output = await convert(`:icons:\n${note}`)
+      assert.ok(output.includes('title="" alt=""'))
+    })
   })
 
   describe('Semantic HTML converter', () => {
@@ -542,6 +579,25 @@ describe('Empty attribute values', () => {
         backend: 'semantic-html5',
       })
       assert.ok(output.includes('<a href="#">Foo</a>'), output)
+    })
+
+    test('should output empty label if label attribute is unset', async () => {
+      const opts = { backend: 'semantic-html5' }
+      let output = await convertString(
+        '= Doc\n:revnumber: 1.0\n:toc:\n:toc-title!:\n:version-label!:\n\n== A\n\nx',
+        opts
+      )
+      assert.ok(
+        output.includes('<strong class="title" id="toctitle"></strong>')
+      )
+      assert.ok(output.includes('<span class="rev-number"> 1.0</span>'))
+      const note = ':note-caption!:\n\nNOTE: x'
+      output = await convert(note)
+      assert.ok(output.includes('<strong class="label"></strong>'), output)
+      output = await convert(`:icons: font\n${note}`)
+      assert.ok(output.includes('title=""></i>'), output)
+      output = await convert(`:icons:\n${note}`)
+      assert.ok(output.includes('title="" alt=""'), output)
     })
   })
 
@@ -605,6 +661,11 @@ describe('Empty attribute values', () => {
         )
       )
     })
+
+    test('should output empty arearefs if callout is not found', async () => {
+      const output = await convert('----\ncode\n----\n<1> Not found')
+      assert.ok(output.includes('<callout arearefs="">'))
+    })
   })
 
   describe('Manpage converter', () => {
@@ -616,6 +677,14 @@ describe('Empty attribute values', () => {
       assert.ok(output.includes('.\\"      Date: \n'))
       assert.ok(output.includes('.\\"    Manual: \n.\\"    Source: \n'))
       assert.ok(output.includes('.TH "FOO" "1" "" "" ""'))
+    })
+
+    test('should output empty label if caption attribute is unset', async () => {
+      const output = await convertStringToEmbedded(
+        ':note-caption!:\n\n.Title\nNOTE: x',
+        { backend: 'manpage' }
+      )
+      assert.ok(output.includes('.B \\fP: Title\n'))
     })
   })
 

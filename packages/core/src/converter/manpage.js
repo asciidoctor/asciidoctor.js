@@ -222,7 +222,7 @@ ${mannames.map((n) => this.manify(n).replace(/\\-/g, '-')).join(', ')} \\- ${thi
 .nr an-break-flag 1
 .br
 .ps +1
-.B ${node.getAttribute('textlabel')}${titleSuffix}
+.B ${node.getAttribute('textlabel', '')}${titleSuffix}
 .ps -1
 .br
 ${await this._encloseContent(node)}

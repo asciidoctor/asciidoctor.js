@@ -277,7 +277,7 @@ export default class SemanticHtml5Converter extends ConverterBase {
       result.push('<footer>')
       if (node.hasAttribute('revnumber')) {
         result.push(
-          `<span class="rev-number">${node.getAttribute('version-label')} ${node.getAttribute('revnumber')}</span>`
+          `<span class="rev-number">${node.getAttribute('version-label', '')} ${node.getAttribute('revnumber')}</span>`
         )
       }
       if (node.hasAttribute('last-update-label') && !reproducible) {
@@ -484,12 +484,12 @@ ${title}<pre${nowrap ? ' class="no-wrap"' : ''}>${content}</pre>
         node.document.hasAttribute('icons', 'font') &&
         !node.hasAttribute('icon')
       ) {
-        label = `<i class="${this._iconPrefix(node.document)} icon-${name}" title="${node.getAttribute('textlabel')}"></i>`
+        label = `<i class="${this._iconPrefix(node.document)} icon-${name}" title="${node.getAttribute('textlabel', '')}"></i>`
       } else {
-        label = `<img class="icon" src="${await node.iconUri(name)}" title="${node.getAttribute('textlabel')}" alt="${node.getAttribute('textlabel')}"${this._voidSlash}>`
+        label = `<img class="icon" src="${await node.iconUri(name)}" title="${node.getAttribute('textlabel', '')}" alt="${node.getAttribute('textlabel', '')}"${this._voidSlash}>`
       }
     } else {
-      label = `<strong class="label">${node.getAttribute('textlabel')}</strong>`
+      label = `<strong class="label">${node.getAttribute('textlabel', '')}</strong>`
     }
     return `<aside${attributes} role="note">
 ${label}
@@ -1616,7 +1616,7 @@ ${markup}
     )
     if (!outline) return null
     const id = opts.id ?? 'toc'
-    const title = opts.title ?? doc.getAttribute('toc-title')
+    const title = opts.title ?? doc.getAttribute('toc-title', '')
     const role = opts.role ?? doc.getAttribute('toc-class', 'toc')
     return `<nav id="${id}" class="${role}">
 <strong class="title" id="${id === 'toc' ? 'toctitle' : `${id}title`}">${title}</strong>
