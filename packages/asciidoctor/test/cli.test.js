@@ -229,6 +229,36 @@ describe('CLI smoke tests', () => {
     assert.equal(result.status, 0)
     assert.match(result.stdout, /myvalue/)
   })
+
+  test('reports an error without a backtrace when --trace is not set', () => {
+    const result = cli(['-b', 'unknown', '-'], { input: 'A paragraph.' })
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /missing converter for backend 'unknown'/)
+    assert.match(result.stderr, /^ {2}Use --trace to show backtrace$/m)
+    assert.doesNotMatch(result.stderr, /^\s+at /m)
+  })
+
+  test('reports a missing input file without a backtrace when --trace is not set', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
+    try {
+      const result = cli([join(tmpDir, 'missing.adoc')])
+      assert.equal(result.status, 1)
+      assert.match(result.stderr, /no such file or directory.*missing\.adoc/)
+      assert.match(result.stderr, /^ {2}Use --trace to show backtrace$/m)
+      assert.doesNotMatch(result.stderr, /^\s+at /m)
+    } finally {
+      rmSync(tmpDir, { recursive: true })
+    }
+  })
+
+  test('reports an error with a backtrace when --trace is set', () => {
+    const result = cli(['--trace', '-b', 'unknown', '-'], {
+      input: 'A paragraph.',
+    })
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /missing converter for backend 'unknown'/)
+    assert.match(result.stderr, /^\s+at /m)
+  })
 })
 
 const POSTPROCESSOR_EXTENSION = join(__dirname, 'fixtures', 'postprocessor-extension.js')
