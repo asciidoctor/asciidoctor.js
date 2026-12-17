@@ -1,4 +1,34 @@
 /**
+ * Remove the gap characters at the start and at the end of a string.
+ *
+ * Replaces Ruby's String#strip. Unlike String#trim, it keeps the Unicode spaces such as
+ * the no-break space.
+ *
+ * @param {string} str - the string to strip
+ * @returns {string} the string without its leading and trailing gap characters
+ */
+export function strip(str: string): string;
+/**
+ * Remove the gap characters at the start of a string.
+ *
+ * Replaces Ruby's String#lstrip. Unlike String#trimStart, it keeps the Unicode spaces such
+ * as the no-break space.
+ *
+ * @param {string} str - the string to strip
+ * @returns {string} the string without its leading gap characters
+ */
+export function lstrip(str: string): string;
+/**
+ * Remove the gap characters at the end of a string.
+ *
+ * Replaces Ruby's String#rstrip. Unlike String#trimEnd, it keeps the Unicode spaces such as
+ * the no-break space.
+ *
+ * @param {string} str - the string to strip
+ * @returns {string} the string without its trailing gap characters
+ */
+export function rstrip(str: string): string;
+/**
  * Prepare the source data Array for parsing.
  *
  * Strips a leading BOM from the first element if present, then trims trailing
