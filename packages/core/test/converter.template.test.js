@@ -9,6 +9,7 @@ import dot from 'dot'
 
 import { load } from '../src/load.js'
 import { TemplateConverter } from '../src/converter/template.js'
+import { ConverterBase } from '../src/converter.js'
 import { TemplateEngine } from '../src/index.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -112,6 +113,163 @@ describe('Using a template converter', () => {
       result,
       '<p class="paragraph-js"><emphasis role="strong">bold</emphasis> statement</p>'
     )
+  })
+
+  test('should use custom templates when the backend is set in the document header', async () => {
+    const result = await convert(
+      '= foo(1)\n:doctype: manpage\n:backend: manpage\n\n== NAME\n\nfoo - bar\n\n== SYNOPSIS\n\ncontent',
+      {
+        safe: 'safe',
+        template_dirs: [join(TEMPLATES_DIR, 'js')],
+      }
+    )
+    assert.ok(
+      result.includes('.SH "SYNOPSIS"'),
+      `Unexpected output:\n${result}`
+    )
+    assert.ok(
+      result.includes('<p class="paragraph-js">content</p>'),
+      `Unexpected output:\n${result}`
+    )
+  })
+
+  test('should use custom templates when the document header sets the backend to an alias', async () => {
+    const doc = await load('= Title\n:backend: docbook\n\n*bold* statement', {
+      safe: 'safe',
+      template_dirs: [join(TEMPLATES_DIR, 'js')],
+    })
+    assert.equal(doc.getAttribute('backend'), 'docbook5')
+    assert.equal(doc.getAttribute('outfilesuffix'), '.xml')
+    assert.ok(
+      (await doc.convert()).includes(
+        '<p class="paragraph-js"><emphasis role="strong">bold</emphasis> statement</p>'
+      )
+    )
+  })
+
+  test('should use custom templates when the document header sets the backend again', async () => {
+    const doc = await load(
+      '= Title\n:backend: docbook5\n:backend: html5\n\n*bold* statement',
+      {
+        safe: 'safe',
+        template_dirs: [join(TEMPLATES_DIR, 'js')],
+      }
+    )
+    assert.equal(doc.getAttribute('backend'), 'html5')
+    assert.ok(
+      (await doc.convert()).includes(
+        '<p class="paragraph-js"><strong>bold</strong> statement</p>'
+      )
+    )
+  })
+
+  test('should use the XML syntax of the built-in converter when the backend is xhtml5', async () => {
+    for (const [input, options] of [
+      ["= Title\n:backend: xhtml5\n\ncontent\n\n'''", {}],
+      ["content\n\n'''", { backend: 'xhtml5' }],
+    ]) {
+      const doc = await load(input, {
+        safe: 'safe',
+        template_dirs: [join(TEMPLATES_DIR, 'js')],
+        ...options,
+      })
+      const result = await doc.convert()
+      assert.equal(doc.getAttribute('htmlsyntax'), 'xml')
+      assert.ok(result.includes('<p class="paragraph-js">content</p>'), result)
+      assert.ok(result.includes('<hr/>'), result)
+    }
+  })
+
+  test('should fall back to the converter of the delegate backend', async () => {
+    for (const [input, options] of [
+      ["= Title\n:backend: custom:html5\n\ncontent\n\n'''", {}],
+      ["content\n\n'''", { backend: 'custom:html5' }],
+    ]) {
+      const doc = await load(input, {
+        safe: 'safe',
+        template_dirs: [join(TEMPLATES_DIR, 'js')],
+        ...options,
+      })
+      const result = await doc.convert()
+      assert.equal(doc.getAttribute('backend'), 'custom')
+      assert.equal(doc.getAttribute('basebackend'), 'html')
+      assert.equal(doc.getAttribute('outfilesuffix'), '.html')
+      assert.ok(result.includes('<p class="paragraph-js">content</p>'), result)
+      assert.ok(result.includes('<hr>'), result)
+    }
+  })
+
+  // each case sets the backend with the backend option, in the document header, or not at all
+  const backendCases = [
+    ["content\n\n'''", { backend: 'custom' }],
+    ["= Title\n:backend: custom\n\ncontent\n\n'''", {}],
+    ["content\n\n'''", {}],
+  ]
+
+  test('should use the converter passed as an option on its own if it does not support templates', async () => {
+    class CustomConverter extends ConverterBase {
+      async convert_embedded(node) {
+        return `<custom>${await node.content()}</custom>`
+      }
+
+      convert_paragraph() {
+        return 'custom paragraph'
+      }
+
+      convert_thematic_break() {
+        return 'custom break'
+      }
+    }
+    for (const converter of [CustomConverter, new CustomConverter('custom')]) {
+      for (const [input, options] of backendCases) {
+        const doc = await load(input, {
+          safe: 'safe',
+          converter,
+          template_dirs: [join(TEMPLATES_DIR, 'js')],
+          ...options,
+        })
+        assert.ok(doc.getConverter() instanceof CustomConverter)
+        assert.equal(
+          await doc.convert(),
+          '<custom>custom paragraph\ncustom break</custom>'
+        )
+      }
+    }
+  })
+
+  test('should use custom templates alongside the converter passed as an option if it supports templates', async () => {
+    class CustomConverter extends ConverterBase {
+      constructor(backend, opts) {
+        super(backend, opts)
+        this.supportsTemplates()
+      }
+
+      async convert_embedded(node) {
+        return `<custom>${await node.content()}</custom>`
+      }
+
+      convert_paragraph() {
+        return 'custom paragraph'
+      }
+
+      convert_thematic_break() {
+        return 'custom break'
+      }
+    }
+    for (const converter of [CustomConverter, new CustomConverter('custom')]) {
+      for (const [input, options] of backendCases) {
+        const result = await convert(input, {
+          safe: 'safe',
+          converter,
+          template_dirs: [join(TEMPLATES_DIR, 'js')],
+          ...options,
+        })
+        assert.equal(
+          result,
+          '<custom><p class="paragraph-js">content</p>\ncustom break</custom>'
+        )
+      }
+    }
   })
 
   test('should use a JavaScript template that returns a promise', async () => {

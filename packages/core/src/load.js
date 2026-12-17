@@ -16,11 +16,11 @@
 //     lazily by Converter.create() and self-register on first use.
 
 import { SpaceDelimiterRx, EscapedSpaceRx } from './rx.js'
-import { NULL, BACKEND_ALIASES } from './constants.js'
+import { NULL } from './constants.js'
 import { NullLogger, withLogger, getContextLogger } from './logging.js'
 import { basename, extname, lookupTable } from './helpers.js'
 import { Document } from './document.js'
-import { Converter } from './converter.js'
+import { Converter, converterFactoryFor, resolveBackend } from './converter.js'
 import { SyntaxHighlighter } from './syntax_highlighter.js'
 import HighlightJsAdapter from './syntaxHighlighter/highlightjs.js'
 import HtmlPipelineAdapter from './syntaxHighlighter/html_pipeline.js'
@@ -127,11 +127,12 @@ async function _doLoad(input, options, explicitLogger = null) {
   // ── Document construction + optional parse ────────────────────────────────
   let doc
   try {
-    let backend = String(attrs.backend || options.backend || 'html5')
+    let initialBackend = String(attrs.backend || options.backend || 'html5')
     // Strip soft-set modifier (@) and value-based soft-set (ending with @)
-    if (backend.endsWith('@')) backend = backend.slice(0, -1)
-    if (backend.startsWith('xhtml')) backend = `html${backend.slice(5)}` // xhtml5 → html5
-    backend = BACKEND_ALIASES[backend] ?? backend
+    if (initialBackend.endsWith('@'))
+      initialBackend = initialBackend.slice(0, -1)
+    const { backend, delegateBackend, htmlsyntax } =
+      resolveBackend(initialBackend)
     await Converter.create(backend, {})
     // If template dirs are requested, pre-create the async template converter
     // so that _createConverter() can use it synchronously during Document construction.
@@ -141,15 +142,20 @@ async function _doLoad(input, options, explicitLogger = null) {
         options.template_dirs ?? options.template_dir
       )
       const converterOpts = {
+        htmlsyntax: htmlsyntax === 'xml' ? 'xml' : attrs.htmlsyntax,
         template_dirs: templateDirs,
         template_cache: options.template_cache ?? true,
         template_engine: options.template_engine,
         template_engine_options: options.template_engine_options,
       }
-      options._preCreatedConverter = await Converter.create(
-        backend,
-        converterOpts
-      )
+      if (delegateBackend) converterOpts.delegate_backend = delegateBackend
+      const factory = converterFactoryFor(backend, options)
+      if (typeof factory.create === 'function') {
+        options._preCreatedConverter = await factory.create(
+          backend,
+          converterOpts
+        )
+      }
     }
     if (options.parse !== false) {
       doc = await Document.create(source, options)

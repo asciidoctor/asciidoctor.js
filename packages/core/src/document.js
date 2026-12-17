@@ -25,12 +25,16 @@ import {
   DEFAULT_ATTRIBUTES,
   DEFAULT_BACKEND,
   DEFAULT_DOCTYPE,
-  BACKEND_ALIASES,
   DEFAULT_PAGE_WIDTHS,
   FLEXIBLE_ATTRIBUTES,
   USER_HOME,
 } from './constants.js'
-import { Converter, CustomFactory, deriveBackendTraits } from './converter.js'
+import {
+  Converter,
+  converterFactoryFor,
+  deriveBackendTraits,
+  resolveBackend,
+} from './converter.js'
 import { XmlSanitizeRx, AttributeEntryPassMacroRx } from './rx.js'
 import { LF } from './constants.js'
 import { applyLogging, Logger } from './logging.js'
@@ -2006,19 +2010,14 @@ export class Document extends AbstractBlock {
 
   /**
    * @private
-   * Create and initialize an instance of the converter for this document.
-   * @param {string} backend - The backend name (e.g. 'html5', 'docbook5').
-   * @param {string} [delegateBackend] - An optional delegate backend to use when resolving the converter.
+   * Build the options passed to the converter factory.
+   * @param {string|null} [delegateBackend] - An optional delegate backend.
+   * @param {string} [htmlsyntax] - The HTML syntax (defaults to the htmlsyntax attribute).
+   * @returns {Object}
    */
-  _createConverter(backend, delegateBackend) {
+  _converterOptions(delegateBackend, htmlsyntax = this.attributes.htmlsyntax) {
     const opts = this.options
-    if (!this.converter && opts._preCreatedConverter) {
-      return opts._preCreatedConverter
-    }
-    const converterOpts = {
-      document: this,
-      htmlsyntax: this.attributes.htmlsyntax,
-    }
+    const converterOpts = { document: this, htmlsyntax }
     if (opts.template_dirs || opts.template_dir) {
       converterOpts.template_dirs = [].concat(
         opts.template_dirs ?? opts.template_dir
@@ -2030,14 +2029,74 @@ export class Document extends AbstractBlock {
       converterOpts.safe = this.safe
       if (delegateBackend) converterOpts.delegate_backend = delegateBackend
     }
-    if (opts.converter) {
-      return new CustomFactory({ [backend]: opts.converter }).createSync(
-        backend,
-        converterOpts
-      )
+    return converterOpts
+  }
+
+  /**
+   * @private
+   * @internal
+   * Prepare the converter for a backend that is about to be assigned to this document.
+   *
+   * The converter is created synchronously when the backend attribute is assigned, but the
+   * module of a built-in converter and the templates can only be loaded asynchronously. This
+   * method loads them ahead of the assignment and keeps the converter for {@link _createConverter}.
+   * The caller must invoke {@link _discardPreparedConverter} once the attribute is assigned.
+   *
+   * @param {string} value - The value of the backend attribute.
+   * @returns {Promise<void>}
+   */
+  async _prepareConverter(value) {
+    const opts = this.options
+    const { backend, delegateBackend, htmlsyntax } = resolveBackend(value)
+    /** @private @internal */
+    this._preparedConverter = undefined
+    const factory = converterFactoryFor(backend, opts)
+    if (!(opts.template_dirs || opts.template_dir)) {
+      if (factory === Converter) await Converter.create(backend)
+      return
     }
-    const factory = opts.converter_factory ?? Converter
-    return factory.createSync(backend, converterOpts)
+    if (typeof factory.create !== 'function') return
+    const converter = await factory.create(
+      backend,
+      this._converterOptions(
+        delegateBackend,
+        htmlsyntax === 'xml'
+          ? 'xml'
+          : (this.attributes.htmlsyntax ?? htmlsyntax)
+      )
+    )
+    if (converter) this._preparedConverter = { backend, converter }
+  }
+
+  /**
+   * @private
+   * @internal
+   * Discard the converter prepared by {@link _prepareConverter} if it was not used.
+   */
+  _discardPreparedConverter() {
+    this._preparedConverter = undefined
+  }
+
+  /**
+   * @private
+   * Create and initialize an instance of the converter for this document.
+   * @param {string} backend - The backend name (e.g. 'html5', 'docbook5').
+   * @param {string} [delegateBackend] - An optional delegate backend to use when resolving the converter.
+   */
+  _createConverter(backend, delegateBackend) {
+    const opts = this.options
+    if (!this.converter && opts._preCreatedConverter) {
+      return opts._preCreatedConverter
+    }
+    const prepared = this._preparedConverter
+    if (prepared) {
+      this._preparedConverter = undefined
+      if (prepared.backend === backend && prepared.converter) {
+        return prepared.converter
+      }
+    }
+    const converterOpts = this._converterOptions(delegateBackend)
+    return converterFactoryFor(backend, opts).createSync(backend, converterOpts)
   }
 
   /**
@@ -2252,24 +2311,11 @@ export class Document extends AbstractBlock {
     const currentBasebackend = attrs.basebackend
     const currentDoctype = this.doctype
 
-    let delegateBackend = null
-    let actualBackend = null
-    if (newBackend.includes(':')) {
-      const parts = newBackend.split(':')
-      actualBackend = parts[0]
-      newBackend = parts[1]
-    }
-    if (newBackend.startsWith('xhtml')) {
-      attrs.htmlsyntax = 'xml'
-      newBackend = newBackend.slice(1)
-    } else if (newBackend.startsWith('html')) {
-      attrs.htmlsyntax ??= 'html'
-    }
-    newBackend = BACKEND_ALIASES[newBackend] ?? newBackend
-    if (actualBackend) {
-      delegateBackend = newBackend
-      newBackend = actualBackend
-    }
+    const resolved = resolveBackend(newBackend)
+    const delegateBackend = resolved.delegateBackend
+    newBackend = resolved.backend
+    if (resolved.htmlsyntax === 'xml') attrs.htmlsyntax = 'xml'
+    else if (resolved.htmlsyntax) attrs.htmlsyntax ??= 'html'
 
     if (currentDoctype) {
       if (currentBackend) {

@@ -12,7 +12,7 @@
 //   - DEFAULT_EXTENSIONS / TrailingDigitsRx imported from constants/rx.
 
 import { applyLogging, Logger, LoggerManager } from './logging.js'
-import { DEFAULT_EXTENSIONS } from './constants.js'
+import { BACKEND_ALIASES, DEFAULT_EXTENSIONS } from './constants.js'
 import { TrailingDigitsRx } from './rx.js'
 import { lookupTable } from './helpers.js'
 
@@ -108,6 +108,37 @@ export function deriveBackendTraits(backend, basebackend = null) {
   const traits = { basebackend: base, filetype, outfilesuffix }
   if (filetype === 'html') traits.htmlsyntax = 'html'
   return traits
+}
+
+// ── resolveBackend ────────────────────────────────────────────────────────────
+
+/**
+ * Resolve the value of the backend attribute.
+ *
+ * The value can use the `actual:delegate` form (e.g. `custom:html5`), in which case the
+ * templates provide the actual backend and fall back to the converter of the delegate backend.
+ *
+ * @param {string} value - the value of the backend attribute
+ * @returns {{backend: string, delegateBackend: string|null, htmlsyntax: string|undefined}}
+ *   the name of the backend, the name of the delegate backend if any, and the HTML syntax
+ *   implied by the name (`xml` for `xhtml5`, `html` for `html5`).
+ * @internal
+ */
+export function resolveBackend(value) {
+  let backend = value
+  let actualBackend = null
+  let htmlsyntax
+  if (backend.includes(':')) [actualBackend, backend] = backend.split(':')
+  if (backend.startsWith('xhtml')) {
+    htmlsyntax = 'xml'
+    backend = backend.slice(1)
+  } else if (backend.startsWith('html')) {
+    htmlsyntax = 'html'
+  }
+  backend = BACKEND_ALIASES[backend] ?? backend
+  return actualBackend
+    ? { backend: actualBackend, delegateBackend: backend, htmlsyntax }
+    : { backend, delegateBackend: null, htmlsyntax }
 }
 
 // ── normalizeConverter ────────────────────────────────────────────────────────
@@ -236,6 +267,7 @@ export class CustomFactory {
       if (typeof converter === 'function' && converter.prototype) {
         converter = new converter(backend, opts)
       }
+      converter = normalizeConverter(converter, backend)
       const templateDirs = opts.template_dirs
       if (
         templateDirs &&
@@ -372,7 +404,15 @@ export class DefaultFactory extends CustomFactory {
     return normalizeConverter(converter, backend)
   }
 
-  async create(backend, opts = {}) {
+  /**
+   * Retrieve the converter registered for the given backend. The module of a built-in
+   * converter is imported on first use.
+   *
+   * @param {string} backend - the backend name
+   * @returns {Promise<Function|object|undefined>}
+   * @private
+   */
+  async _load(backend) {
     let converter = this._registry[backend] ?? this._defaultRegistry[backend]
     if (!converter) {
       const mod = await _importBuiltinConverter(backend)
@@ -381,19 +421,43 @@ export class DefaultFactory extends CustomFactory {
         if (converter) this._defaultRegistry[backend] = converter
       }
     }
-    if (!converter) converter = this._catchAll
+    return converter ?? this._catchAll ?? undefined
+  }
+
+  async create(backend, opts = {}) {
+    let converter = await this._load(backend)
+    const templateDirs = opts.template_dirs
     if (!converter) {
-      const templateDirs = opts.template_dirs
-      if (templateDirs) {
-        const { TemplateConverter } = await import('./converter/template.js')
-        return await TemplateConverter.create(backend, templateDirs, opts)
+      if (!templateDirs) return null
+      const { TemplateConverter } = await import('./converter/template.js')
+      const templateConverter = await TemplateConverter.create(
+        backend,
+        templateDirs,
+        opts
+      )
+      const delegateBackend = opts.delegate_backend
+      let delegateConverter = delegateBackend
+        ? await this._load(delegateBackend)
+        : undefined
+      if (!delegateConverter) return templateConverter
+      if (
+        typeof delegateConverter === 'function' &&
+        delegateConverter.prototype
+      ) {
+        delegateConverter = new delegateConverter(delegateBackend, opts)
       }
-      return null
+      const { CompositeConverter } = await import('./converter/composite.js')
+      return new CompositeConverter(
+        backend,
+        templateConverter,
+        delegateConverter,
+        { backendTraitsSource: delegateConverter }
+      )
     }
     if (typeof converter === 'function' && converter.prototype) {
       converter = new converter(backend, opts)
     }
-    const templateDirs = opts.template_dirs
+    converter = normalizeConverter(converter, backend)
     if (
       templateDirs &&
       typeof converter.hasSupportsTemplates === 'function' &&
@@ -421,6 +485,24 @@ export class DefaultFactory extends CustomFactory {
 // ── The global Converter registry ─────────────────────────────────────────────
 
 export const Converter = new DefaultFactory()
+
+/**
+ * Select the factory that creates the converter for the given backend.
+ *
+ * A converter passed with the `converter` option takes precedence over the factory
+ * passed with the `converter_factory` option, which takes precedence over the global registry.
+ *
+ * @param {string} backend - the backend name
+ * @param {object} options - the options of the document
+ * @returns {CustomFactory}
+ * @internal
+ */
+export function converterFactoryFor(backend, options) {
+  if (options.converter) {
+    return new CustomFactory({ [backend]: options.converter })
+  }
+  return options.converter_factory ?? Converter
+}
 
 // Attach derive_backend_traits as a property for compatibility
 Converter.deriveBackendTraits = deriveBackendTraits
