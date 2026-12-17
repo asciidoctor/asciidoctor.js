@@ -4,8 +4,8 @@
 // Ruby → JavaScript regex engine differences handled here:
 //
 //   Ruby \p{Alpha}  → JS \p{Alphabetic}  (Unicode Binary Property, requires 'u' flag)
-//   Ruby \p{Alnum}  → JS \p{Alphabetic}\p{N}   (inside […]) or [\p{Alphabetic}\p{N}]
-//   Ruby \p{Word}   → JS \p{Alphabetic}\p{M}\p{N}\p{Pc}  (Letter + Mark + Number + Connector Punct)
+//   Ruby \p{Alnum}  → JS \p{Alphabetic}\p{Nd}   (inside […]) or [\p{Alphabetic}\p{Nd}]
+//   Ruby \p{Word}   → JS \p{Alphabetic}\p{M}\p{Nd}\p{Pc}  (Letter + Mark + Decimal Number + Connector Punct)
 //   Ruby \p{Blank}  → JS \p{Zs}\t  (Unicode Space_Separator + tab)
 //   Ruby CC_ALL (. with /m)  → [\s\S]  (no 's' flag needed)
 //   Ruby CC_ANY (.)          → .
@@ -34,16 +34,18 @@ export const CC_EOL = '$' // end of line / string
 export const CC_ALPHA = '\\p{Alphabetic}' // inside [...]
 export const CG_ALPHA = '\\p{Alphabetic}' // standalone (unary property, no brackets needed)
 
-// \p{Alphabetic}\p{N} ≈ Ruby \p{Alnum} – alphabetics + all Unicode numbers
-export const CC_ALNUM = '\\p{Alphabetic}\\p{N}' // inside [...]
-export const CG_ALNUM = '[\\p{Alphabetic}\\p{N}]' // standalone group
+// \p{Alphabetic}\p{Nd} ≈ Ruby \p{Alnum} – alphabetics + decimal digits
+// Like Ruby, other numbers such as ², ₂, ½ or ① are not included. Letter
+// numbers such as Ⅻ are alphabetic.
+export const CC_ALNUM = '\\p{Alphabetic}\\p{Nd}' // inside [...]
+export const CG_ALNUM = '[\\p{Alphabetic}\\p{Nd}]' // standalone group
 
-// \p{Alphabetic}\p{M}\p{N}\p{Pc} ≈ Ruby \p{Word}
-// Letter + Mark + Number + Connector Punctuation (underscore, undertie, …)
+// \p{Alphabetic}\p{M}\p{Nd}\p{Pc} ≈ Ruby \p{Word}
+// Letter + Mark + Decimal Number + Connector Punctuation (underscore, undertie, …)
 // Many marks are alphabetic, but some are not, such as the virama in Devanagari
 // (e.g. हिन्दी) and the combining accents of a decomposed character.
-export const CC_WORD = '\\p{Alphabetic}\\p{M}\\p{N}\\p{Pc}' // inside [...]
-export const CG_WORD = '[\\p{Alphabetic}\\p{M}\\p{N}\\p{Pc}]' // standalone group
+export const CC_WORD = '\\p{Alphabetic}\\p{M}\\p{Nd}\\p{Pc}' // inside [...]
+export const CG_WORD = '[\\p{Alphabetic}\\p{M}\\p{Nd}\\p{Pc}]' // standalone group
 
 // \p{Zs}\t ≈ Ruby \p{Blank} – Unicode Space_Separator category + tab
 export const CG_BLANK = '[\\p{Zs}\\t]' // standalone group
