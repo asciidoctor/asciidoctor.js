@@ -69,6 +69,23 @@ describe('CLI smoke tests', () => {
     }
   })
 
+  test('--verbose prints processing information to stderr, not to the output on stdout', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
+    try {
+      const inputFile = join(tmpDir, 'input.adoc')
+      writeFileSync(inputFile, '= Hello World\n\nA paragraph.')
+      const result = cli(['-v', '-e', '-o', '-', inputFile])
+      assert.equal(result.status, 0, result.stderr)
+      assert.equal(
+        result.stdout,
+        '<div class="paragraph">\n<p>A paragraph.</p>\n</div>'
+      )
+      assert.match(result.stderr, /^converting file .*input\.adoc$/m)
+    } finally {
+      rmSync(tmpDir, { recursive: true })
+    }
+  })
+
   test('convert file to output directory', () => {
     const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
     try {
