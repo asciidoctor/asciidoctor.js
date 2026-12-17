@@ -19,7 +19,7 @@ import { Inline } from './inline.js'
 import { Callouts } from './callouts.js'
 import { PathResolver } from './path_resolver.js'
 import { Compliance } from './compliance.js'
-import { extname, lookupTable, nextval, toInt } from './helpers.js'
+import { extname, lookupTable, nextval, strip, toInt } from './helpers.js'
 import {
   SafeMode,
   DEFAULT_ATTRIBUTES,
@@ -108,7 +108,7 @@ export class DocumentTitle {
   constructor(val, opts = {}) {
     this._sanitized = !!(opts.sanitize && val.includes('<'))
     if (this._sanitized) {
-      val = val.replace(XmlSanitizeRx, '').replace(/ {2,}/g, ' ').trim()
+      val = strip(val.replace(XmlSanitizeRx, '').replace(/ {2,}/g, ' '))
     }
     const sep = opts.separator ?? ':'
     const sepStr = sep ? `${sep} ` : null
@@ -1039,7 +1039,7 @@ export class Document extends AbstractBlock {
       return new DocumentTitle(val, { ...opts, separator: sep })
     }
     if (opts.sanitize && val.includes('<')) {
-      return val.replace(XmlSanitizeRx, '').replace(/ {2,}/g, ' ').trim()
+      return strip(val.replace(XmlSanitizeRx, '').replace(/ {2,}/g, ' '))
     }
     return val
   }
@@ -1103,7 +1103,7 @@ export class Document extends AbstractBlock {
     if (val == null) return []
     return String(val)
       .split(',')
-      .map((kw) => kw.trim())
+      .map((kw) => strip(kw))
       .filter((kw) => kw !== '')
   }
 
@@ -1385,7 +1385,7 @@ export class Document extends AbstractBlock {
           docinfo = docinfo != null ? ['private'] : null
         }
       } else {
-        docinfo = docinfo.split(',').map((k) => k.trim())
+        docinfo = docinfo.split(',').map((k) => strip(k))
       }
 
       if (docinfo) {

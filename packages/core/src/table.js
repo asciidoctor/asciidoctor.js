@@ -10,6 +10,7 @@
 
 import { AbstractBlock } from './abstract_block.js'
 import { AbstractNode } from './abstract_node.js'
+import { lstrip, rstrip, strip } from './helpers.js'
 import { Inline } from './inline.js'
 import { applyLogging, Logger, LoggerManager } from './logging.js'
 import { LF, ATTR_REF_HEAD, BASIC_SUBS, NORMAL_SUBS } from './constants.js'
@@ -397,7 +398,7 @@ class Cell extends AbstractBlock {
         case 'asciidoc': {
           asciidoc = true
           innerDocumentCursor = opts.cursor
-          cellText = cellText.trimEnd()
+          cellText = rstrip(cellText)
           if (cellText.startsWith(LF)) {
             let linesAdvanced = 0
             while (cellText.startsWith(LF)) {
@@ -411,18 +412,18 @@ class Cell extends AbstractBlock {
               innerDocumentCursor.advance(linesAdvanced)
             }
           } else {
-            cellText = cellText.trimStart()
+            cellText = lstrip(cellText)
           }
           break
         }
         case 'literal':
           literal = true
-          cellText = cellText.trimEnd()
+          cellText = rstrip(cellText)
           while (cellText.startsWith(LF)) cellText = cellText.slice(1)
           break
         default:
           normalPsv = true
-          cellText = cellText != null ? cellText.trim() : ''
+          cellText = cellText != null ? strip(cellText) : ''
       }
     } else {
       this.colspan = null
@@ -604,7 +605,7 @@ class Cell extends AbstractBlock {
     if (this._text.includes(Table.Cell.DOUBLE_LF)) {
       const parts = []
       for (const rawPara of this.text.split(BlankLineRx)) {
-        const para = rawPara.trim()
+        const para = strip(rawPara)
         if (!para) continue
         const cs = this.style
         parts.push(
@@ -809,7 +810,7 @@ Table.ParserContext = class ParserContext {
   }
 
   bufferHasUnclosedQuotesInText(text, q = '"') {
-    let record = text.trim()
+    let record = strip(text)
     if (record === q) return true
     if (!record.startsWith(q)) return false
     const qq = q + q
@@ -822,7 +823,7 @@ Table.ParserContext = class ParserContext {
   }
 
   bufferHasUnclosedQuotes(append = null, q = '"') {
-    const record = (append ? this.buffer + append : this.buffer).trim()
+    const record = strip(append ? this.buffer + append : this.buffer)
     if (!record.startsWith(q)) return false
     // Walk the quoted field character by character (RFC 4180)
     let i = 1 // skip the opening quote
@@ -890,7 +891,7 @@ Table.ParserContext = class ParserContext {
         repeat = 1
       }
     } else {
-      cellText = this.buffer.trim()
+      cellText = strip(this.buffer)
       this.buffer = ''
       cellspec = null
       repeat = 1
@@ -903,7 +904,7 @@ Table.ParserContext = class ParserContext {
             !this.bufferHasUnclosedQuotesInText(cellText, q)
           ) {
             const inner = cellText.slice(1, cellText.length - 1)
-            cellText = squeezeChar(inner.trim(), q)
+            cellText = squeezeChar(strip(inner), q)
           } else {
             this.logger.error(
               this.messageWithContext(

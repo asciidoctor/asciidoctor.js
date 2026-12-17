@@ -28,7 +28,7 @@ import {
   INLINE_MATH_DELIMITERS,
 } from '../constants.js'
 import { XmlSanitizeRx } from '../rx.js'
-import { extname, splitOnce, toInt } from '../helpers.js'
+import { extname, rstrip, splitOnce, strip, toInt } from '../helpers.js'
 import { Stylesheets } from '../stylesheets.js'
 
 // ── Local regex constants ─────────────────────────────────────────────────────
@@ -419,7 +419,7 @@ ${await node.content()}
 
   async convert_listing(node) {
     const caption = node.caption
-      ? `<span class="label">${node.caption.trimEnd()}</span> `
+      ? `<span class="label">${rstrip(node.caption)}</span> `
       : ''
     const title = node.hasTitle()
       ? `<figcaption>${caption}${node.title}</figcaption>\n`
@@ -1785,7 +1785,7 @@ ${outline}
    */
   _sanitizeTitle(title) {
     const text = title.includes('<')
-      ? title.replace(XmlSanitizeRx, '').replace(/ {2,}/g, ' ').trim()
+      ? strip(title.replace(XmlSanitizeRx, '').replace(/ {2,}/g, ' '))
       : title
     return this._encodeAttributeValue(text)
   }

@@ -43,13 +43,16 @@ import {
   EvalExpressionRx,
 } from './rx.js'
 import {
+  isUriish,
+  lstrip,
   prepareSourceArray,
   prepareSourceString,
   rootname,
-  isUriish,
+  rstrip,
   rubySplit,
-  toInt,
+  strip,
   toFloat,
+  toInt,
 } from './helpers.js'
 import { LoggerManager, Logger } from './logging.js'
 import { fetchUri } from './http_cache.js'
@@ -85,7 +88,7 @@ function _adjustIndentation(lines, indentSize, tabSize = 0) {
   let blockIndent = null
   for (const line of lines) {
     if (line === '') continue
-    const lineIndent = line.length - line.trimStart().length
+    const lineIndent = line.length - lstrip(line).length
     if (lineIndent === 0) {
       blockIndent = null
       break
@@ -1284,7 +1287,7 @@ export class PreprocessorReader extends Reader {
     let skip
     if (this.#skipping) {
       if (name === 'ifeval') {
-        if (!(noTarget && text && EvalExpressionRx.test(text.trim())))
+        if (!(noTarget && text && EvalExpressionRx.test(strip(text))))
           return true
       } else if (noTarget) {
         return true
@@ -1329,7 +1332,7 @@ export class PreprocessorReader extends Reader {
           )
           return true
         }
-        const m = text && EvalExpressionRx.exec(text.trim())
+        const m = text && EvalExpressionRx.exec(strip(text))
         if (m) {
           try {
             skip = !this.#evalOp(
@@ -1361,7 +1364,7 @@ export class PreprocessorReader extends Reader {
       })
     } else if (text) {
       if (!this.#skipping && !skip) {
-        this.replaceNextLine(text.trimEnd())
+        this.replaceNextLine(rstrip(text))
         // Push a dummy line to stand in for the opening conditional directive
         this._lines.push('')
         if (text.startsWith('include::')) this._lookAhead--
@@ -1915,7 +1918,7 @@ export class PreprocessorReader extends Reader {
     if (val === '') return null
     if (val === 'true') return true
     if (val === 'false') return false
-    if (val.trimEnd() === '') return ' '
+    if (rstrip(val) === '') return ' '
     if (val.includes('.')) return toFloat(val)
     return toInt(val)
   }
