@@ -421,26 +421,34 @@ export class Invoker {
       process.exit(0)
     }
 
-    this._prepareProcessor(values)
-    this._prepareExtensions(values)
-    const { options, failureLevel } = this.options
+    try {
+      this._prepareProcessor(values)
+      this._prepareExtensions(values)
+      const { options, failureLevel } = this.options
 
-    const logger = LoggerManager.getLogger()
-    if (values.quiet) logger.setLevel(3)
-    else if (values.verbose) logger.setLevel(0)
+      const logger = LoggerManager.getLogger()
+      if (values.quiet) logger.setLevel(3)
+      else if (values.verbose) logger.setLevel(0)
 
-    const files = positionals.filter((f) => f !== '-')
+      const files = positionals.filter((f) => f !== '-')
 
-    if (stdin) {
-      await this._convertFromStdin(options)
-    } else if (files.length > 0) {
-      await this.convertFiles(files, options, values)
-    } else {
-      this.showHelp()
-      process.exit(0)
+      if (stdin) {
+        await this._convertFromStdin(options)
+      } else if (files.length > 0) {
+        await this.convertFiles(files, options, values)
+      } else {
+        this.showHelp()
+        process.exit(0)
+      }
+
+      await this._exit(failureLevel)
+    } catch (e) {
+      // like Asciidoctor, only show the backtrace when --trace is set
+      if (values.trace) throw e
+      console.error(e?.message ?? e)
+      console.error('  Use --trace to show backtrace')
+      process.exit(1)
     }
-
-    await this._exit(failureLevel)
   }
 
   /**
