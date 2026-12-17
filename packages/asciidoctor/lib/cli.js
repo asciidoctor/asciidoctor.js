@@ -469,7 +469,8 @@ CLI version ${pkg.version}`
    */
   async convertFiles(files, options, values) {
     for (const file of files) {
-      if (values.verbose) console.log(`converting file ${file}`)
+      // processing information goes to stderr, so it never ends up in the output written to stdout
+      if (values.verbose) console.error(`converting file ${file}`)
       if (values.timings) {
         const timings = Timings.create()
         const fileOptions = { ...options, timings }
