@@ -119,7 +119,8 @@ export class AbstractNode {
    */
   get roles() {
     const val = this.attributes.role
-    return val ? val.split(' ') : []
+    // Ruby's argument-less split uses ASCII whitespace.
+    return val ? (val.match(/[^ \t\n\r\f\v]+/g) ?? []) : []
   }
 
   /**
@@ -364,9 +365,7 @@ export class AbstractNode {
    * @returns {boolean} true if the role was removed, false if it was not present.
    */
   removeRole(name) {
-    const val = this.attributes.role
-    if (!val) return false
-    const roles = val.split(' ')
+    const roles = this.roles
     const idx = roles.indexOf(name)
     if (idx < 0) return false
     roles.splice(idx, 1)

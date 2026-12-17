@@ -45,6 +45,14 @@ describe('Table', () => {
   })
 
   describe('Cell', () => {
+    test('lines() drops trailing empty fields but keeps internal blank lines', async () => {
+      const doc = await documentFromString('|===\n| |B\n|===')
+      const cell = doc.blocks[0].rows.body[0][0]
+      assert.deepEqual(cell.lines(), [])
+      cell.setText('a\n\nb\n')
+      assert.deepEqual(cell.lines(), ['a', '', 'b'])
+    })
+
     test('getText() returns the cell text with substitutions applied', async () => {
       const doc = await documentFromString('|===\n|Cell One\n|===')
       const cell = doc.blocks[0].rows.body[0][0]

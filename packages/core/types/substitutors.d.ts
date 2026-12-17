@@ -155,7 +155,7 @@ export namespace Substitutors {
     function subPlaceholder(format: any, ...args: any[]): any;
     function parseQuotedTextAttributes(str: any): {};
     function normalizeText(text: any, normalizeWhitespace?: any, unescapeClosingSquareBrackets?: any): any;
-    function splitSimpleCsv(str: any): any;
+    function splitSimpleCsv(str: any): string[];
 }
 import { BASIC_SUBS } from './constants.js';
 export const HEADER_SUBS: readonly string[];

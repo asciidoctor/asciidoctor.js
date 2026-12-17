@@ -1617,6 +1617,14 @@ describe('Substitutions', () => {
       )
     })
 
+    test('ignores a trailing comma in an index term', async () => {
+      const output = await convertStringToEmbedded('(((a,b,))) x', {
+        backend: 'docbook',
+      })
+      assert.ok(output.includes('<primary>a</primary><secondary>b</secondary>'))
+      assert.ok(!output.includes('<tertiary>'))
+    })
+
     test('should honor secondary and tertiary index terms when primary index term is quoted and contains equals sign', async () => {
       const sentence = 'Assigning variables.'
       const expected = `${sentence}<indexterm><primary>name=value</primary><secondary>variable</secondary><tertiary>assignment</tertiary></indexterm>`

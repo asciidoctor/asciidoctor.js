@@ -1098,6 +1098,21 @@ describe('Attributes', () => {
       assert.ok(output.includes('>bar<'))
     })
 
+    test('keeps colons in the value of a set directive', async () => {
+      const output = await convertStringToEmbedded(
+        '{set:url:http://example.org/a:b}{url} at {set:t:12:30}{t}'
+      )
+      assert.ok(output.includes('href="http://example.org/a:b"'))
+      assert.ok(output.includes(' at 12:30'))
+    })
+
+    test('keeps colons in the seed of counter and counter2 directives', async () => {
+      const output = await convertStringToEmbedded(
+        '{counter:n:1:2}{n} {counter2:m:3:4}{m}'
+      )
+      assert.ok(output.includes('>1:21:2 3:4<'))
+    })
+
     test('assigns attribute defined in attribute reference with set prefix and no value', async () => {
       const input = '{set:foo}\n{foo}yes'
       const output = await convertStringToEmbedded(input)
@@ -1611,6 +1626,17 @@ describe('Attributes', () => {
       assert.ok(!res)
       assert.equal(para.attributes.role, 'role1')
       assert.ok(para.hasRole('role1'))
+    })
+
+    test('splits roles on runs of whitespace when reading and removing them', async () => {
+      const para = await blockFromString('[role="a  b"]\ntext')
+      assert.deepEqual(para.getRoles(), ['a', 'b'])
+      assert.ok(para.removeRole('b'))
+      assert.equal(para.getRole(), 'a')
+      para.role = '  a\tb\u00a0c  '
+      assert.deepEqual(para.getRoles(), ['a', 'b\u00a0c'])
+      para.role = '   '
+      assert.deepEqual(para.getRoles(), [])
     })
 
     test('an existing role can be removed using remove_role', async () => {

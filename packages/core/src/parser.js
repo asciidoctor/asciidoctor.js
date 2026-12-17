@@ -26,6 +26,7 @@ import {
   lstrip,
   romanToInt,
   rstrip,
+  rubySplit,
   strip,
   toInt,
 } from './helpers.js'
@@ -348,7 +349,7 @@ export class Parser {
               mname = document.subAttributes(mname)
             let mannames
             if (mname.includes(',')) {
-              mannames = mname.split(',').map((n) => lstrip(n))
+              mannames = rubySplit(mname, ',').map((n) => lstrip(n))
               mname = mannames[0]
             } else {
               mannames = [mname]

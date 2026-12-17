@@ -170,7 +170,7 @@ declare class Cell extends AbstractBlock<string | string[]> {
      * @returns {Promise<void>}
      */
     precomputeText(): Promise<void>;
-    lines(): any;
+    lines(): string[];
     source(): any;
     get innerDocument(): any;
     get file(): any;

@@ -214,6 +214,20 @@ describe('Configuration', () => {
     )
   })
 
+  test('ignores a trailing comma in the list of mannames', async () => {
+    const input = SAMPLE_MANPAGE_HEADER.replace(
+      'command - does stuff',
+      'foo, bar, - does stuff'
+    )
+    const doc = await load(input, {
+      backend: 'manpage',
+      doctype: 'manpage',
+      standalone: true,
+    })
+    assert.deepEqual(doc.getAttribute('mannames'), ['foo', 'bar'])
+    assert.ok((await doc.convert()).includes('foo, bar \\- does stuff'))
+  })
+
   test('substitutes attributes in manname and manpurpose in NAME section', async () => {
     const input = `= {cmdname}(1)
 Author Name
