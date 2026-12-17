@@ -136,6 +136,15 @@ describe('Attributes', () => {
       }
     })
 
+    test('allows a combining mark in an attribute name', async () => {
+      // \u0301 is the combining acute accent of a decomposed é, a nonspacing mark
+      const input = ':cafe\u0301: yes\n\n{cafe\u0301}'
+      const doc = await documentFromString(input)
+      assert.equal(doc.attributes['cafe\u0301'], 'yes')
+      const output = await doc.convert()
+      assertXpath(output, '//p[text()="yes"]', 1)
+    })
+
     test('creates an attribute by fusing a legacy multi-line value', async () => {
       const str =
         ':description: This is the first      +\n              Ruby implementation of +\n              AsciiDoc.'

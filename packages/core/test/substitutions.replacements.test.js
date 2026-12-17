@@ -58,6 +58,15 @@ describe('Substitutions', () => {
       assert.equal(para.subReplacements(para.source), '富&#8212;&#8203;巴')
     })
 
+    test('replaces dashes between words that end or start with a combining mark', async () => {
+      // \u094d is the virama (halant) and \u0301 the combining acute accent, two nonspacing marks
+      const para = await blockFromString('\u0915\u094d--\u0916 e\u0301--f')
+      assert.equal(
+        para.subReplacements(para.source),
+        '\u0915\u094d&#8212;&#8203;\u0916 e\u0301&#8212;&#8203;f'
+      )
+    })
+
     test('replaces marks', async () => {
       const para = await blockFromString('(C) (R) (TM) \\(C) \\(R) \\(TM)')
       assert.equal(

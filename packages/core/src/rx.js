@@ -40,8 +40,8 @@ export const CG_ALNUM = '[\\p{Alphabetic}\\p{N}]' // standalone group
 
 // \p{Alphabetic}\p{M}\p{N}\p{Pc} ≈ Ruby \p{Word}
 // Letter + Mark + Number + Connector Punctuation (underscore, undertie, …)
-// Marks include combining marks such as the virama in Devanagari (e.g. हिन्दी),
-// which are not alphabetic.
+// Many marks are alphabetic, but some are not, such as the virama in Devanagari
+// (e.g. हिन्दी) and the combining accents of a decomposed character.
 export const CC_WORD = '\\p{Alphabetic}\\p{M}\\p{N}\\p{Pc}' // inside [...]
 export const CG_WORD = '[\\p{Alphabetic}\\p{M}\\p{N}\\p{Pc}]' // standalone group
 

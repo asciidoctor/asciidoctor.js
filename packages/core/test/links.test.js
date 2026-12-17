@@ -1014,6 +1014,19 @@ describe('Links', () => {
     assert.equal(result, '<a id="one"></a> <a id="two"></a> <a id="three"></a>')
   })
 
+  test('inline anchor with an id that contains a combining mark', async () => {
+    // \u094d is the virama (halant), a nonspacing mark that is part of the word
+    const id = '\u0915\u094d\u0916'
+    assert.equal(
+      await convertInlineString(`[[${id}]]text`),
+      `<a id="${id}"></a>text`
+    )
+    assert.equal(
+      await convertInlineString(`anchor:${id}[]text`),
+      `<a id="${id}"></a>text`
+    )
+  })
+
   test('mixed inline anchor macro and anchor shorthand with empty reftext', async () => {
     const input = 'anchor:one[][[two]]anchor:three[][[four]]anchor:five[]'
     const result = await convertInlineString(input)
