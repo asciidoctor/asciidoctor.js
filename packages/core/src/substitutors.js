@@ -49,6 +49,7 @@ import {
   lstrip,
   rstrip,
   rubySplit,
+  splitOnce,
   strip,
   toInt,
 } from './helpers.js'
@@ -332,8 +333,8 @@ export const Substitutors = {
         }
 
         if (p3) {
-          const args = p2.split(':', 3)
-          const directive = args.shift()
+          const directive = p3
+          const args = splitOnce(p2.slice(directive.length + 1), ':')
           if (directive === 'set') {
             const [, value] = Parser.storeAttribute(
               args[0],
@@ -2237,7 +2238,7 @@ export const Substitutors = {
       values.push(strip(accum))
       return values
     }
-    return str.split(',').map((item) => strip(item))
+    return rubySplit(str, ',').map((item) => strip(item))
   },
 }
 

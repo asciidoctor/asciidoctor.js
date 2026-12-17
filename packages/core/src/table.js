@@ -10,7 +10,7 @@
 
 import { AbstractBlock } from './abstract_block.js'
 import { AbstractNode } from './abstract_node.js'
-import { lstrip, rstrip, strip } from './helpers.js'
+import { lstrip, rstrip, rubySplit, strip } from './helpers.js'
 import { Inline } from './inline.js'
 import { applyLogging, Logger, LoggerManager } from './logging.js'
 import { LF, ATTR_REF_HEAD, BASIC_SUBS, NORMAL_SUBS } from './constants.js'
@@ -632,7 +632,7 @@ class Cell extends AbstractBlock {
   }
 
   lines() {
-    return this._text.split(LF)
+    return rubySplit(this._text, LF)
   }
   source() {
     return this._text
