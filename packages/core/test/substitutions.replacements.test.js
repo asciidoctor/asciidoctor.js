@@ -67,6 +67,11 @@ describe('Substitutions', () => {
       )
     })
 
+    test('does not replace dashes after a superscript digit', async () => {
+      const para = await blockFromString('x\u00b2--y')
+      assert.equal(para.subReplacements(para.source), 'x\u00b2--y')
+    })
+
     test('replaces marks', async () => {
       const para = await blockFromString('(C) (R) (TM) \\(C) \\(R) \\(TM)')
       assert.equal(

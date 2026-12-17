@@ -316,6 +316,19 @@ describe('Substitutions', () => {
       assert.equal(await para.subQuotes(para.source), '*a*\u0301')
     })
 
+    test('constrained strong string is matched before a superscript digit', async () => {
+      const para = await blockFromString('*E* = *m* \u00b7 *c*\u00b2')
+      assert.equal(
+        await para.subQuotes(para.source),
+        '<strong>E</strong> = <strong>m</strong> \u00b7 <strong>c</strong>\u00b2'
+      )
+    })
+
+    test('constrained emphasis string is matched before a subscript digit', async () => {
+      const para = await blockFromString('_H_\u2082O')
+      assert.equal(await para.subQuotes(para.source), '<em>H</em>\u2082O')
+    })
+
     test('escaped single-line constrained strong string', async () => {
       const para = await blockFromString(`${BACKSLASH}*a few strong words*`)
       assert.equal(await para.subQuotes(para.source), '*a few strong words*')

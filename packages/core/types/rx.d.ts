@@ -3,10 +3,10 @@ export const CC_ANY: ".";
 export const CC_EOL: "$";
 export const CC_ALPHA: "\\p{Alphabetic}";
 export const CG_ALPHA: "\\p{Alphabetic}";
-export const CC_ALNUM: "\\p{Alphabetic}\\p{N}";
-export const CG_ALNUM: "[\\p{Alphabetic}\\p{N}]";
-export const CC_WORD: "\\p{Alphabetic}\\p{M}\\p{N}\\p{Pc}";
-export const CG_WORD: "[\\p{Alphabetic}\\p{M}\\p{N}\\p{Pc}]";
+export const CC_ALNUM: "\\p{Alphabetic}\\p{Nd}";
+export const CG_ALNUM: "[\\p{Alphabetic}\\p{Nd}]";
+export const CC_WORD: "\\p{Alphabetic}\\p{M}\\p{Nd}\\p{Pc}";
+export const CG_WORD: "[\\p{Alphabetic}\\p{M}\\p{Nd}\\p{Pc}]";
 export const CG_BLANK: "[\\p{Zs}\\t]";
 export const QuoteAttributeListRxt: "\\[([^\\[\\]]+)\\]";
 /**
