@@ -5,8 +5,8 @@ export const CC_ALPHA: "\\p{Alphabetic}";
 export const CG_ALPHA: "\\p{Alphabetic}";
 export const CC_ALNUM: "\\p{Alphabetic}\\p{N}";
 export const CG_ALNUM: "[\\p{Alphabetic}\\p{N}]";
-export const CC_WORD: "\\p{Alphabetic}\\p{N}\\p{Pc}";
-export const CG_WORD: "[\\p{Alphabetic}\\p{N}\\p{Pc}]";
+export const CC_WORD: "\\p{Alphabetic}\\p{M}\\p{N}\\p{Pc}";
+export const CG_WORD: "[\\p{Alphabetic}\\p{M}\\p{N}\\p{Pc}]";
 export const CG_BLANK: "[\\p{Zs}\\t]";
 export const QuoteAttributeListRxt: "\\[([^\\[\\]]+)\\]";
 /**

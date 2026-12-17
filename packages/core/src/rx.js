@@ -5,7 +5,7 @@
 //
 //   Ruby \p{Alpha}  → JS \p{Alphabetic}  (Unicode Binary Property, requires 'u' flag)
 //   Ruby \p{Alnum}  → JS \p{Alphabetic}\p{N}   (inside […]) or [\p{Alphabetic}\p{N}]
-//   Ruby \p{Word}   → JS \p{Alphabetic}\p{N}\p{Pc}  (Letter + Number + Connector Punct)
+//   Ruby \p{Word}   → JS \p{Alphabetic}\p{M}\p{N}\p{Pc}  (Letter + Mark + Number + Connector Punct)
 //   Ruby \p{Blank}  → JS \p{Zs}\t  (Unicode Space_Separator + tab)
 //   Ruby CC_ALL (. with /m)  → [\s\S]  (no 's' flag needed)
 //   Ruby CC_ANY (.)          → .
@@ -38,10 +38,12 @@ export const CG_ALPHA = '\\p{Alphabetic}' // standalone (unary property, no brac
 export const CC_ALNUM = '\\p{Alphabetic}\\p{N}' // inside [...]
 export const CG_ALNUM = '[\\p{Alphabetic}\\p{N}]' // standalone group
 
-// \p{Alphabetic}\p{N}\p{Pc} ≈ Ruby \p{Word}
-// Letter + Number + Connector Punctuation (underscore, undertie, …)
-export const CC_WORD = '\\p{Alphabetic}\\p{N}\\p{Pc}' // inside [...]
-export const CG_WORD = '[\\p{Alphabetic}\\p{N}\\p{Pc}]' // standalone group
+// \p{Alphabetic}\p{M}\p{N}\p{Pc} ≈ Ruby \p{Word}
+// Letter + Mark + Number + Connector Punctuation (underscore, undertie, …)
+// Marks include combining marks such as the virama in Devanagari (e.g. हिन्दी),
+// which are not alphabetic.
+export const CC_WORD = '\\p{Alphabetic}\\p{M}\\p{N}\\p{Pc}' // inside [...]
+export const CG_WORD = '[\\p{Alphabetic}\\p{M}\\p{N}\\p{Pc}]' // standalone group
 
 // \p{Zs}\t ≈ Ruby \p{Blank} – Unicode Space_Separator category + tab
 export const CG_BLANK = '[\\p{Zs}\\t]' // standalone group
