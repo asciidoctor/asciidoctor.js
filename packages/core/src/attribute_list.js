@@ -14,7 +14,7 @@
 //   - block.apply_subs → block.applySubs (matches Substitutors mixin naming).
 
 import { CG_WORD, CC_WORD } from './rx.js'
-import { lookupTable } from './helpers.js'
+import { lookupTable, rstrip } from './helpers.js'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const APOS = "'"
@@ -261,7 +261,7 @@ export class AttributeList {
 
       if (this.#scanner.eos()) {
         // Stop unless we have a name or the source ends with the delimiter
-        if (!name && !this.#scanner.source.trimEnd().endsWith(this.#delimiter))
+        if (!name && !rstrip(this.#scanner.source).endsWith(this.#delimiter))
           return false
         // example: quote (at eos)
         shouldContinue = false

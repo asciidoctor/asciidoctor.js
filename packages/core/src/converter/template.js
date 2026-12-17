@@ -19,6 +19,7 @@
 //   - Constructor is sync; use TemplateConverter.create() factory for async _scan().
 
 import { ConverterBase } from '../converter.js'
+import { rstrip, strip } from '../helpers.js'
 import { PathResolver } from '../path_resolver.js'
 import { TemplateEngine } from '../template_engine.js'
 import { createRequire } from 'node:module'
@@ -143,7 +144,7 @@ export class TemplateConverter extends ConverterBase {
 
     const proxyNode = _makeContentProxy(node, content, resolvedItems)
     const result = await template.render({ node: proxyNode, opts, helpers })
-    return name === 'document' ? result.trim() : result.trimEnd()
+    return name === 'document' ? strip(result) : rstrip(result)
   }
 
   /**

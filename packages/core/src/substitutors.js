@@ -41,12 +41,15 @@ import { Compliance } from './compliance.js'
 import { Parser } from './parser.js'
 import {
   asyncReplace,
-  globalRx,
   basename,
   encodeUriComponent,
+  globalRx,
   isExtname,
   lookupTable,
+  lstrip,
+  rstrip,
   rubySplit,
+  strip,
   toInt,
 } from './helpers.js'
 import { Inline } from './inline.js'
@@ -571,7 +574,7 @@ export const Substitutors = {
           async (match, p1, p2, p3) => {
             if (p1) return match.slice(1)
             if (p2 === 'kbd') {
-              let keys = p3.trim()
+              let keys = strip(p3)
               if (keys.includes(R_SB)) keys = keys.split(ESC_R_SB).join(R_SB)
               if (keys.length > 1) {
                 let delimIdx = keys.indexOf(',', 1)
@@ -586,10 +589,10 @@ export const Substitutors = {
                     keys = keys
                       .slice(0, -1)
                       .split(delim)
-                      .map((k) => k.trim())
+                      .map((k) => strip(k))
                     keys[keys.length - 1] += delim
                   } else {
-                    keys = keys.split(delim).map((k) => k.trim())
+                    keys = keys.split(delim).map((k) => strip(k))
                   }
                 } else {
                   keys = [keys]
@@ -628,12 +631,12 @@ export const Substitutors = {
               if (items.includes('&gt;')) delim = '&gt;'
               else if (items.includes(',')) delim = ','
               if (delim) {
-                const parts = rubySplit(items, delim).map((item) => item.trim())
+                const parts = rubySplit(items, delim).map((item) => strip(item))
                 menuitem = parts.pop() ?? null
                 submenus = parts
               } else {
                 submenus = []
-                menuitem = items.trimEnd()
+                menuitem = rstrip(items)
               }
             } else {
               submenus = []
@@ -652,7 +655,7 @@ export const Substitutors = {
           globalRx(InlineMenuRx),
           async (match, p1) => {
             if (match.startsWith(RS)) return match.slice(1)
-            const parts = rubySplit(p1, '&gt;').map((item) => item.trim())
+            const parts = rubySplit(p1, '&gt;').map((item) => strip(item))
             const menu = parts.shift()
             const menuitem = parts.pop() ?? null
             const submenus = parts
@@ -734,7 +737,7 @@ export const Substitutors = {
                   const seeAlso = attrs['see-also']
                   if (seeAlso != null) {
                     attrs['see-also'] = seeAlso.includes(',')
-                      ? rubySplit(seeAlso, ',').map((s) => s.trimStart())
+                      ? rubySplit(seeAlso, ',').map((s) => lstrip(s))
                       : [seeAlso]
                   }
                 } else {
@@ -759,7 +762,7 @@ export const Substitutors = {
                   const seeAlso = attrs['see-also']
                   if (seeAlso != null) {
                     attrs['see-also'] = seeAlso.includes(',')
-                      ? rubySplit(seeAlso, ',').map((s) => s.trimStart())
+                      ? rubySplit(seeAlso, ',').map((s) => lstrip(s))
                       : [seeAlso]
                   }
                 }
@@ -1141,7 +1144,7 @@ export const Substitutors = {
             refid = p1
             if (refid.includes(',')) {
               const commaIdx = refid.indexOf(',')
-              const rawLinkText = refid.slice(commaIdx + 1).trimStart()
+              const rawLinkText = lstrip(refid.slice(commaIdx + 1))
               refid = refid.slice(0, commaIdx)
               linkText = rawLinkText || null
             }
@@ -2167,7 +2170,7 @@ export const Substitutors = {
     if (str.includes(ATTR_REF_HEAD)) str = this.subAttributes(str)
     // for compliance, only consider first positional attribute
     if (str.includes(',')) str = str.slice(0, str.indexOf(','))
-    str = str.trim()
+    str = strip(str)
     if (!str) return {}
     if (
       (str.startsWith('.') || str.startsWith('#')) &&
@@ -2177,19 +2180,17 @@ export const Substitutors = {
       const attrs = {}
       if (!after) {
         if (before.length > 1)
-          attrs.role = before.slice(1).split('.').join(' ').trimStart()
+          attrs.role = lstrip(before.slice(1).split('.').join(' '))
       } else {
         const [id, , roles] = partition(after, '.')
         if (id) attrs.id = id
         if (!roles) {
           if (before.length > 1)
-            attrs.role = before.slice(1).split('.').join(' ').trimStart()
+            attrs.role = lstrip(before.slice(1).split('.').join(' '))
         } else if (before.length > 1) {
-          attrs.role = `${before}.${roles}`
-            .slice(1)
-            .split('.')
-            .join(' ')
-            .trimStart()
+          attrs.role = lstrip(
+            `${before}.${roles}`.slice(1).split('.').join(' ')
+          )
         } else {
           attrs.role = roles.split('.').join(' ')
         }
@@ -2205,7 +2206,7 @@ export const Substitutors = {
     unescapeClosingSquareBrackets = null
   ) {
     if (text && text.length > 0) {
-      if (normalizeWhitespace) text = text.trim().split(LF).join(' ')
+      if (normalizeWhitespace) text = strip(text).split(LF).join(' ')
       if (unescapeClosingSquareBrackets && text.includes(R_SB)) {
         text = text.split(ESC_R_SB).join(R_SB)
       }
@@ -2224,7 +2225,7 @@ export const Substitutors = {
           if (quoteOpen) {
             accum += c
           } else {
-            values.push(accum.trim())
+            values.push(strip(accum))
             accum = ''
           }
         } else if (c === '"') {
@@ -2233,10 +2234,10 @@ export const Substitutors = {
           accum += c
         }
       }
-      values.push(accum.trim())
+      values.push(strip(accum))
       return values
     }
-    return str.split(',').map((item) => item.trim())
+    return str.split(',').map((item) => strip(item))
   },
 }
 

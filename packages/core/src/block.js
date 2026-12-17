@@ -1,7 +1,7 @@
 // ESM conversion of block.rb
 
 import { AbstractBlock } from './abstract_block.js'
-import { prepareSourceString } from './helpers.js'
+import { prepareSourceString, rstrip } from './helpers.js'
 import { LF } from './constants.js'
 
 /**
@@ -118,8 +118,8 @@ export class Block extends AbstractBlock {
       case 'raw': {
         const result = await this.applySubs(this.lines, this.subs)
         if (result.length < 2) return result[0] ?? ''
-        while (result.length > 0 && result[0].trimEnd() === '') result.shift()
-        while (result.length > 0 && result[result.length - 1].trimEnd() === '')
+        while (result.length > 0 && rstrip(result[0]) === '') result.shift()
+        while (result.length > 0 && rstrip(result[result.length - 1]) === '')
           result.pop()
         return result.join(LF)
       }

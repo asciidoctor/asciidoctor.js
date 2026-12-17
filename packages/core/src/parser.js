@@ -24,7 +24,10 @@ import {
   basename,
   intToRoman,
   lookupTable,
+  lstrip,
   romanToInt,
+  rstrip,
+  strip,
   toInt,
 } from './helpers.js'
 import {
@@ -337,7 +340,7 @@ export class Parser {
               skip_line_comments: true,
             })
           )
-            .map((l) => l.trimStart())
+            .map((l) => lstrip(l))
             .join(' ')
           const nm = buffer.match(ManpageNamePurposeRx)
           let errorMsg = null
@@ -347,7 +350,7 @@ export class Parser {
               mname = document.subAttributes(mname)
             let mannames
             if (mname.includes(',')) {
-              mannames = mname.split(',').map((n) => n.trimStart())
+              mannames = mname.split(',').map((n) => lstrip(n))
               mname = mannames[0]
             } else {
               mannames = [mname]
@@ -763,7 +766,7 @@ export class Parser {
           indented = true
           ch0 = ' '
           if (mdSyntax) {
-            const stripped = thisLine.trimStart()
+            const stripped = lstrip(thisLine)
             const firstChar = stripped[0]
             if (
               MARKDOWN_THEMATIC_BREAK_CHARS[firstChar] &&
@@ -1236,10 +1239,10 @@ export class Parser {
             const langPart = thisLine.slice(3)
             const commaIdx = langPart.indexOf(',')
             if (commaIdx >= 0) {
-              if (commaIdx > 0) language = langPart.slice(0, commaIdx).trim()
+              if (commaIdx > 0) language = strip(langPart.slice(0, commaIdx))
               if (commaIdx < ll - 4) attributes.linenums = ''
             } else {
-              language = langPart.trimStart()
+              language = lstrip(langPart)
             }
           }
           if (!language) {
@@ -1892,7 +1895,7 @@ export class Parser {
         if (am)
           Parser.catalogInlineAnchor(
             am[1],
-            am[2] ?? termText.slice(am[0].length).trimStart(),
+            am[2] ?? lstrip(termText.slice(am[0].length)),
             listTerm,
             reader
           )
@@ -2578,9 +2581,9 @@ export class Parser {
         const rm = revLine.match(RevisionInfoLineRx)
         if (rm) {
           const revMetadata = {}
-          if (rm[1] != null) revMetadata.revnumber = rm[1].trimEnd()
+          if (rm[1] != null) revMetadata.revnumber = rstrip(rm[1])
           if (rm[2]) {
-            const component = rm[2].trim()
+            const component = strip(rm[2])
             if (component !== '') {
               if (rm[1] == null && component.startsWith('v')) {
                 revMetadata.revnumber = component.slice(1)
@@ -2589,7 +2592,7 @@ export class Parser {
               }
             }
           }
-          if (rm[3] != null) revMetadata.revremark = rm[3].trimEnd()
+          if (rm[3] != null) revMetadata.revremark = rstrip(rm[3])
           if (document && docAttrs && Object.keys(revMetadata).length > 0) {
             for (const [key, val] of Object.entries(revMetadata)) {
               if (!(key in docAttrs))
@@ -2754,7 +2757,7 @@ export class Parser {
         if (!namesOnly && segments[3])
           authorMetadata[keyMap.email] = segments[3]
       } else {
-        const author = entry.replace(/ {2,}/g, ' ').trim()
+        const author = strip(entry.replace(/ {2,}/g, ' '))
         authorMetadata[keyMap.author] = author
         authorMetadata[keyMap.firstname] = author
         authorMetadata[keyMap.authorinitials] = author[0]
@@ -2930,13 +2933,13 @@ export class Parser {
       value.endsWith(LINE_CONTINUATION_LEGACY)
     ) {
       const conStr = value.slice(-2)
-      value = value.slice(0, -2).trimEnd()
+      value = rstrip(value.slice(0, -2))
       while (await reader.advance()) {
         const nextLine = (await reader.peekLine()) ?? ''
         if (nextLine === '') break
-        let next = nextLine.trimStart()
+        let next = lstrip(nextLine)
         const keepOpen = next.endsWith(conStr)
-        if (keepOpen) next = next.slice(0, -2).trimEnd()
+        if (keepOpen) next = rstrip(next.slice(0, -2))
         value = `${value}${value.endsWith(' +') ? LF : ' '}${next}`
         if (!keepOpen) break
       }
@@ -3499,11 +3502,11 @@ export class Parser {
       m = specPart.match(CellSpecStartRx)
       if (!m) return [null, line]
       if (m[0] === '') return [{}, rest]
-      if (specPart.trim() === '') return [null, line]
+      if (strip(specPart) === '') return [null, line]
     } else {
       m = line.match(CellSpecEndRx)
       if (!m) return [{}, line]
-      if (m[0].trimStart() === '') return [{}, line.trimEnd()]
+      if (lstrip(m[0]) === '') return [{}, rstrip(line)]
       rest = line.slice(0, m.index)
     }
 
@@ -3676,7 +3679,7 @@ export class Parser {
     let blockIndent = null
     for (const line of lines) {
       if (String(line) === '') continue
-      const lineIndent = line.length - line.trimStart().length
+      const lineIndent = line.length - lstrip(line).length
       if (lineIndent === 0) {
         blockIndent = null
         break

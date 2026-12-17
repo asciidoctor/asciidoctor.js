@@ -21,14 +21,14 @@
 //   - node.document.catalog[:refs] → node.document.catalog.refs
 //   - Ruby gsub blocks with $1, $2 → replace callbacks with (m, $1, $2, ...)
 //   - Ruby str.tr_s(WHITESPACE, ' ') → str.replace(/[\n\t ]+/g, ' ')
-//   - Ruby str.rstrip → str.trimEnd()
-//   - Ruby str.lstrip → str.trimStart()
+//   - Ruby str.rstrip → rstrip(str) and str.lstrip → lstrip(str) from helpers.js, which only remove
+//     the gap characters (String#trimEnd and String#trimStart remove every Unicode space)
 //   - self.write_alternate_pages → static writeAlternatePages; uses lazy node:fs import
 //   - (^)? capture of zero-width anchor: Ruby empty string is truthy, JS empty string is falsy
 //     → use ($1 !== undefined) instead of ($1) in preserve-whitespace handler
 
 import { ConverterBase } from '../converter.js'
-import { toInt } from '../helpers.js'
+import { lstrip, rstrip, toInt } from '../helpers.js'
 import { AbstractNode } from '../abstract_node.js'
 import { LF, TAB, BLOCK_MATH_DELIMITERS } from '../constants.js'
 import { InvalidSectionIdCharsRx } from '../rx.js'
@@ -52,7 +52,7 @@ const LeadingPeriodRx = /^\./gm
 
 // Matches a full escaped URL/MTO macro line (possibly prefixed by orphaned \c line)
 const EscapedMacroRx =
-  /^(?:\u001b\\c\n)?\u001b\.((?:URL|MTO) ".*?" ".*?" )( |[^\s]*)(.*?)(?: *\u001b\\c)?$/gm
+  /^(?:\u001b\\c\n)?\u001b\.((?:URL|MTO) ".*?" ".*?" )( |[^ \t\n\r\f\v]*)(.*?)(?: *\u001b\\c)?$/gm
 
 // Matches malformed escaped macros (orphaned \c followed by ESC macro without newline)
 const MalformedEscapedMacroRx = /(\u001b\\c) (\u001b\.(?:URL|MTO) )/g
@@ -867,10 +867,8 @@ ${this.manify(await node.content(), { whitespace: 'preserve' })}
       .replace(LeadingPeriodRx, '\\&.')
       // drop orphaned \c escape lines, unescape troff macro, quote adjacent char, isolate macro line
       .replace(EscapedMacroRx, (_m, $1, $2, $3) => {
-        const rest = $3.trimStart()
-        return rest === ''
-          ? `.${$1}"${$2}"`
-          : `.${$1}"${$2.trimEnd()}"\n${rest}`
+        const rest = lstrip($3)
+        return rest === '' ? `.${$1}"${$2}"` : `.${$1}"${rstrip($2)}"\n${rest}`
       })
       .replace(/-/g, '\\-')
       .replace(/&lt;/g, '<')
@@ -898,7 +896,7 @@ ${this.manify(await node.content(), { whitespace: 'preserve' })}
       .replace(MockMacroRx, '$1') // remove mock boundary markers
       .replace(/\u001b\\/g, '\\') // unescape troff backslash (ESC_BS → \)
       .replace(/\u001b\./g, '.') // unescape full stop in troff commands (ESC_FS → .)
-      .trimEnd() // strip trailing space
+    str = rstrip(str) // strip trailing space
 
     return opts.append_newline ? `${str}${LF}` : str
   }

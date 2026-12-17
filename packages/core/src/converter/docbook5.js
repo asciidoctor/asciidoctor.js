@@ -12,7 +12,7 @@
 import { ConverterBase } from '../converter.js'
 import { XmlSanitizeRx } from '../rx.js'
 import { AttributeList } from '../attribute_list.js'
-import { lookupTable, toInt } from '../helpers.js'
+import { lookupTable, strip, toInt } from '../helpers.js'
 
 const LF = '\n'
 
@@ -802,7 +802,7 @@ export class DocBook5Converter extends ConverterBase {
       if (sanitized.includes('<')) {
         sanitized = sanitized.replace(XmlSanitizeRx, '')
         if (sanitized.includes(' '))
-          sanitized = sanitized.replace(/ {2,}/g, ' ').trim()
+          sanitized = strip(sanitized.replace(/ {2,}/g, ' '))
       }
       if (sanitized.includes('"')) sanitized = sanitized.replace(/"/g, '&quot;')
       return `${attrs} xreflabel="${sanitized}"`

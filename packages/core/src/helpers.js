@@ -22,8 +22,102 @@ import { UriSniffRx } from './rx.js'
 //   UTF-16 BE   0xFE 0xFF      → U+FEFF
 const BOM = '﻿'
 
-/** Trim trailing ASCII whitespace only (not Unicode line separators U+2028/U+2029). */
-const rstrip = (line) => line.replace(/[ \t\r\n\f\v]+$/, '')
+// ── Gap characters ───────────────────────────────────────────────────────────
+// The only characters that the AsciiDoc syntax treats as spacing are the gap characters,
+// namely the space (U+0020), the tab (U+0009), and the line ending (a line feed, optionally
+// preceded by a carriage return). Every other character is kept, including the no-break
+// space (U+00A0), the other Unicode spaces, the form feed, the vertical tab, and the null
+// character.
+//
+// String#trim, String#trimStart and String#trimEnd must not be used on text that comes from
+// the document, since they remove every Unicode space. Use strip, lstrip and rstrip instead.
+const SPACE = 0x20
+const TAB = 0x09
+const LINE_FEED = 0x0a
+const CARRIAGE_RETURN = 0x0d
+
+function gapStart(str) {
+  const len = str.length
+  let start = 0
+  while (start < len) {
+    const c = str.charCodeAt(start)
+    if (c === SPACE || c === TAB || c === LINE_FEED) {
+      start++
+    } else if (
+      c === CARRIAGE_RETURN &&
+      str.charCodeAt(start + 1) === LINE_FEED
+    ) {
+      start += 2
+    } else {
+      break
+    }
+  }
+  return start
+}
+
+function gapEnd(str, start = 0) {
+  let end = str.length
+  while (end > start) {
+    const c = str.charCodeAt(end - 1)
+    if (c === SPACE || c === TAB) {
+      end--
+    } else if (c === LINE_FEED) {
+      end--
+      if (end > start && str.charCodeAt(end - 1) === CARRIAGE_RETURN) end--
+    } else {
+      break
+    }
+  }
+  return end
+}
+
+/**
+ * Remove the gap characters at the start and at the end of a string.
+ *
+ * Replaces Ruby's String#strip. Unlike String#trim, it keeps the Unicode spaces such as
+ * the no-break space.
+ *
+ * @param {string} str - the string to strip
+ * @returns {string} the string without its leading and trailing gap characters
+ */
+export function strip(str) {
+  const start = gapStart(str)
+  const end = gapEnd(str, start)
+  return start === 0 && end === str.length ? str : str.slice(start, end)
+}
+
+/**
+ * Remove the gap characters at the start of a string.
+ *
+ * Replaces Ruby's String#lstrip. Unlike String#trimStart, it keeps the Unicode spaces such
+ * as the no-break space.
+ *
+ * @param {string} str - the string to strip
+ * @returns {string} the string without its leading gap characters
+ */
+export function lstrip(str) {
+  const start = gapStart(str)
+  return start === 0 ? str : str.slice(start)
+}
+
+/**
+ * Remove the gap characters at the end of a string.
+ *
+ * Replaces Ruby's String#rstrip. Unlike String#trimEnd, it keeps the Unicode spaces such as
+ * the no-break space.
+ *
+ * @param {string} str - the string to strip
+ * @returns {string} the string without its trailing gap characters
+ */
+export function rstrip(str) {
+  const end = gapEnd(str)
+  return end === str.length ? str : str.slice(0, end)
+}
+
+// Remove the trailing gap characters of a source line. The line may still carry its line
+// ending, or the carriage return of a line ending that was split on the line feed.
+const rstripLine = (line) =>
+  rstrip(line.endsWith('\r') ? line.slice(0, -1) : line)
 
 /**
  * Prepare the source data Array for parsing.
@@ -50,7 +144,7 @@ export function prepareSourceArray(data, trimEnd = true) {
   }
   // Strip trailing \r to normalize Windows CRLF line endings (lines were split on \n, leaving \r).
   return trimEnd
-    ? data.map(rstrip)
+    ? data.map(rstripLine)
     : data.map((line) => line.replace(/\r?\n$/, '').replace(/\r$/, ''))
 }
 

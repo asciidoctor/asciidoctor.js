@@ -25,7 +25,7 @@
 //   mode load the optional dependency and read the theme stylesheet on demand.
 
 import { SyntaxHighlighterBase } from '../syntax_highlighter.js'
-import { rubySplit } from '../helpers.js'
+import { lstrip, rubySplit } from '../helpers.js'
 import { HIGHLIGHT_JS_VERSION } from '../constants.js'
 import { buildEngine } from './highlightjs-build.js'
 
@@ -218,7 +218,7 @@ export class HighlightJsAdapter extends SyntaxHighlighterBase {
       ? rubySplit(doc.getAttribute('highlightjs-languages'), ',')
           .map(
             (lang) =>
-              `<script src="${baseUrl}/languages/${lang.trimStart()}.min.js"></script>\n`
+              `<script src="${baseUrl}/languages/${lstrip(lang)}.min.js"></script>\n`
           )
           .join('')
       : ''
