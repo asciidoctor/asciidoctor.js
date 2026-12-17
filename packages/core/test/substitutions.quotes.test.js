@@ -304,6 +304,12 @@ describe('Substitutions', () => {
       )
     })
 
+    test('constrained strong string is not matched after a combining mark', async () => {
+      // \u094d is the virama (halant), a nonspacing mark that is part of the word
+      const para = await blockFromString('\u0915\u094d*\u0916*')
+      assert.equal(await para.subQuotes(para.source), '\u0915\u094d*\u0916*')
+    })
+
     test('escaped single-line constrained strong string', async () => {
       const para = await blockFromString(`${BACKSLASH}*a few strong words*`)
       assert.equal(await para.subQuotes(para.source), '*a few strong words*')

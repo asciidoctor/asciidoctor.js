@@ -28,6 +28,30 @@ describe('Sections', () => {
       assert.equal(sec.id, '_were_back')
     })
 
+    test('synthetic id keeps combining marks', async () => {
+      // \u094d is the virama (halant) in हिन्दी, a nonspacing mark
+      const sec = await blockFromString(
+        '== \u0939\u093f\u0928\u094d\u0926\u0940 Text'
+      )
+      assert.equal(sec.id, '_\u0939\u093f\u0928\u094d\u0926\u0940_text')
+    })
+
+    test('synthetic id keeps a combining accent of a decomposed character', async () => {
+      const sec = await blockFromString('== Cafe\u0301')
+      assert.equal(sec.id, '_cafe\u0301')
+    })
+
+    test('xref to a synthetic id that contains combining marks is resolved', async () => {
+      const doc = await documentFromString(
+        '== \u0939\u093f\u0928\u094d\u0926\u0940\n\ncontent\n\nSee <<_\u0939\u093f\u0928\u094d\u0926\u0940>>.'
+      )
+      const output = await doc.convert()
+      assert.equal(
+        output.match(/<p>See .*<\/p>/)?.[0],
+        '<p>See <a href="#_\u0939\u093f\u0928\u094d\u0926\u0940">\u0939\u093f\u0928\u094d\u0926\u0940</a>.</p>'
+      )
+    })
+
     test('synthetic id removes repeating separators', async () => {
       const sec = await blockFromString('== Section $ One')
       assert.equal(sec.id, '_section_one')
