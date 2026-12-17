@@ -513,6 +513,14 @@ export class Document extends AbstractBlock<string> {
     private _resolveAllTexts;
     /**
      * @private
+     * Build the options passed to the converter factory.
+     * @param {string|null} [delegateBackend] - An optional delegate backend.
+     * @param {string} [htmlsyntax] - The HTML syntax (defaults to the htmlsyntax attribute).
+     * @returns {Object}
+     */
+    private _converterOptions;
+    /**
+     * @private
      * Create and initialize an instance of the converter for this document.
      * @param {string} backend - The backend name (e.g. 'html5', 'docbook5').
      * @param {string} [delegateBackend] - An optional delegate backend to use when resolving the converter.

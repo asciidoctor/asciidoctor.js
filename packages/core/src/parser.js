@@ -19,7 +19,6 @@ import { AttributeList } from './attribute_list.js'
 import { AttributeEntry } from './attribute_entry.js'
 import { Reader } from './reader.js'
 import { Compliance } from './compliance.js'
-import { Converter } from './converter.js'
 import {
   basename,
   intToRoman,
@@ -51,7 +50,6 @@ import {
   LINE_CONTINUATION,
   LINE_CONTINUATION_LEGACY,
   LF,
-  BACKEND_ALIASES,
 } from './constants.js'
 import {
   BlockAnchorRx,
@@ -2949,8 +2947,9 @@ export class Parser {
     // The sync _applyAttributeValueSubs inside setAttribute cannot handle async subs.
     if (document && value !== '') {
       const passMatch = value.match(AttributeEntryPassMacroRx)
-      // NOTE only the converter for the initial backend is loaded in load.js. If the document header
-      // changes the backend, load the converter here, since setAttribute looks it up synchronously.
+      // NOTE only the converter for the initial backend is created in load.js. If the document header
+      // changes the backend, prepare the converter here (which loads the built-in converter and the
+      // templates), since setAttribute creates it synchronously.
       // An entry that unsets the attribute (:!backend: or :backend!:) has nothing to load.
       const setsBackend =
         !document._headerAttributes &&
@@ -2960,14 +2959,15 @@ export class Parser {
         !document.isAttributeLocked('backend')
       if (passMatch || setsBackend) {
         value = await document._applyAttributeEntryValueSubs(value)
-        if (setsBackend) {
-          const backend = value.startsWith('xhtml') ? value.slice(1) : value
-          await Converter.create(BACKEND_ALIASES[backend] ?? backend)
+        if (setsBackend) await document._prepareConverter(value)
+        try {
+          Parser.storeAttribute(match[1], value, document, attributes, {
+            skipSubs: true,
+            sourceLocation: reader.cursor,
+          })
+        } finally {
+          if (setsBackend) document._discardPreparedConverter()
         }
-        Parser.storeAttribute(match[1], value, document, attributes, {
-          skipSubs: true,
-          sourceLocation: reader.cursor,
-        })
         return true
       }
     }

@@ -102,6 +102,15 @@ export class DefaultFactory extends CustomFactory {
      */
     getDefault(): DefaultFactory;
     createSync(backend: any, opts?: {}): any;
+    /**
+     * Retrieve the converter registered for the given backend. The module of a built-in
+     * converter is imported on first use.
+     *
+     * @param {string} backend - the backend name
+     * @returns {Promise<Function|object|undefined>}
+     * @private
+     */
+    private _load;
     create(backend: any, opts?: {}): Promise<any>;
 }
 export const Converter: DefaultFactory;
