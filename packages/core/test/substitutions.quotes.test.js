@@ -310,6 +310,12 @@ describe('Substitutions', () => {
       assert.equal(await para.subQuotes(para.source), '\u0915\u094d*\u0916*')
     })
 
+    test('constrained strong string is not matched before a combining mark', async () => {
+      // \u0301 is the combining acute accent, a nonspacing mark that continues the word
+      const para = await blockFromString('*a*\u0301')
+      assert.equal(await para.subQuotes(para.source), '*a*\u0301')
+    })
+
     test('escaped single-line constrained strong string', async () => {
       const para = await blockFromString(`${BACKSLASH}*a few strong words*`)
       assert.equal(await para.subQuotes(para.source), '*a few strong words*')
