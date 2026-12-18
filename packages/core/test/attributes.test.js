@@ -1639,6 +1639,16 @@ describe('Attributes', () => {
       assert.deepEqual(para.getRoles(), [])
     })
 
+    test('removes every occurrence of a role', async () => {
+      const para = await blockFromString('[role="a b a"]\ntext')
+      assert.ok(para.removeRole('a'))
+      assert.equal(para.getRole(), 'b')
+      assert.ok(!para.removeRole('a'))
+      para.role = 'a a'
+      assert.ok(para.removeRole('a'))
+      assert.ok(!para.hasRoleAttribute())
+    })
+
     test('an existing role can be removed using remove_role', async () => {
       const input = '[.role1.role2]\nA normal paragraph'
       const doc = await documentFromString(input)
