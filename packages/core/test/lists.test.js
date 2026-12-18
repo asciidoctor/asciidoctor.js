@@ -204,6 +204,20 @@ wrapped content
       assertXpath(output, `//ul/li[1]/p[text() = 'Foo\n:foo: bar']`, 1)
     })
 
+    test('a non-indented wrapped line that resembles a block macro is folded into text of list item', async () => {
+      const input = `== List
+
+- Foo
+image::tiger.png[]
+- Boo
+- Blech
+`
+      const output = await convertStringToEmbedded(input)
+      assertXpath(output, '//ul', 1)
+      assertXpath(output, '//ul/li[1]/*', 1)
+      assertXpath(output, `//ul/li[1]/p[text() = 'Foo\nimage::tiger.png[]']`, 1)
+    })
+
     test('a list item with a nested marker terminates non-indented paragraph for text of list item', async () => {
       const input = `- Foo
 Bar
