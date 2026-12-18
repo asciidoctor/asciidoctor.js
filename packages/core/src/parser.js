@@ -764,7 +764,7 @@ export class Parser {
         if (thisLine.startsWith(' ')) {
           indented = true
           ch0 = ' '
-          if (mdSyntax) {
+          if (!textOnly && mdSyntax) {
             const stripped = lstrip(thisLine)
             const firstChar = stripped[0]
             if (
@@ -801,7 +801,7 @@ export class Parser {
             }
           }
 
-          if (thisLine.endsWith(']') && thisLine.includes('::')) {
+          if (!textOnly && thisLine.endsWith(']') && thisLine.includes('::')) {
             // Block macro check
             if (
               ch0 === 'i' ||
