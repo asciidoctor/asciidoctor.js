@@ -365,10 +365,10 @@ export class AbstractNode {
    * @returns {boolean} true if the role was removed, false if it was not present.
    */
   removeRole(name) {
-    const roles = this.roles
-    const idx = roles.indexOf(name)
-    if (idx < 0) return false
-    roles.splice(idx, 1)
+    const val = this.roles
+    // Ruby's Array#delete removes every occurrence of the role.
+    const roles = val.filter((role) => role !== name)
+    if (roles.length === val.length) return false
     if (roles.length === 0) {
       delete this.attributes.role
     } else {
