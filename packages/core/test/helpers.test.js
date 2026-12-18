@@ -46,6 +46,11 @@ describe('Helpers', () => {
       assert.equal(basename('main.adoc', '.adoc'), 'main')
     })
 
+    test('basename should keep a name that is only an extname', () => {
+      assert.equal(basename('.hidden', true), '.hidden')
+      assert.equal(basename('docs/.adoc', '.adoc'), '.adoc')
+    })
+
     test('isExtname should return whether path contains an extname', () => {
       assert.ok(isExtname('document.adoc'))
       assert.ok(isExtname('path/to/document.adoc'))
