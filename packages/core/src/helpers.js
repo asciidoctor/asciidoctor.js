@@ -266,7 +266,9 @@ export function basename(filename, dropExt = null) {
       .pop() ?? filename
   if (!dropExt) return base
   const ext = dropExt === true ? extname(base) : dropExt
-  return ext && base.endsWith(ext) ? base.slice(0, -ext.length) : base
+  return ext && ext !== base && base.endsWith(ext)
+    ? base.slice(0, -ext.length)
+    : base
 }
 
 /**
