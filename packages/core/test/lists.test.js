@@ -12,6 +12,7 @@ import {
   convertString,
   convertStringToEmbedded,
 } from './harness.js'
+import { Registry } from '../src/index.js'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -216,6 +217,63 @@ image::tiger.png[]
       assertXpath(output, '//ul', 1)
       assertXpath(output, '//ul/li[1]/*', 1)
       assertXpath(output, `//ul/li[1]/p[text() = 'Foo\nimage::tiger.png[]']`, 1)
+    })
+
+    test('a non-indented wrapped line that resembles a toc block macro is folded into text of list item', async () => {
+      const input = `== List
+
+- Foo
+toc::[]
+- Boo
+`
+      const output = await convertStringToEmbedded(input, {
+        attributes: { toc: 'macro' },
+      })
+      assertXpath(output, '//ul/li[1]/*', 1)
+      assertXpath(output, `//ul/li[1]/p[text() = 'Foo\ntoc::[]']`, 1)
+      assertCss(output, '#toc', 0)
+    })
+
+    test('a non-indented wrapped line that resembles a custom block macro is folded into text of list item', async () => {
+      const input = `== List
+
+- Foo
+gist::123[]
+- Boo
+`
+      const registry = new Registry()
+      registry.blockMacro('gist', function () {
+        this.process((parent, target) =>
+          this.createParagraph(parent, `gist ${target}`, {})
+        )
+      })
+      const output = await convertStringToEmbedded(input, {
+        extension_registry: registry,
+      })
+      assertXpath(output, '//ul/li[1]/*', 1)
+      assertXpath(output, `//ul/li[1]/p[text() = 'Foo\ngist::123[]']`, 1)
+    })
+
+    test('an indented wrapped line that resembles a markdown thematic break is folded into text of list item', async () => {
+      const input = `== List
+
+- Foo
+ ---
+- Boo
+`
+      const output = await convertStringToEmbedded(input)
+      assertXpath(output, '//hr', 0)
+      assertXpath(output, '//ul/li[1]/*', 1)
+      assertXpath(output, `//ul/li[1]/p[text() = 'Foo\n---']`, 1)
+    })
+
+    test('a line that resembles a block macro is used as the text of a description list item', async () => {
+      const input = `term::
+image::tiger.png[]
+`
+      const output = await convertStringToEmbedded(input)
+      assertCss(output, '.imageblock', 0)
+      assertXpath(output, `//dl/dd/p[text() = 'image::tiger.png[]']`, 1)
     })
 
     test('a list item with a nested marker terminates non-indented paragraph for text of list item', async () => {
