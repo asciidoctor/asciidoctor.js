@@ -69,6 +69,37 @@ describe('CLI smoke tests', () => {
     }
   })
 
+  test('large output to a pipe is complete for stdin and -o -', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
+    try {
+      const inputFile = join(tmpDir, 'input.adoc')
+      const input = 'A'.repeat(2 * 1024 * 1024)
+      const expected = `<div class="paragraph">\n<p>${input}</p>\n</div>`
+      const maxBuffer = 4 * 1024 * 1024
+      writeFileSync(inputFile, input)
+      for (const result of [
+        cli(['-e', '-'], { input, maxBuffer }),
+        cli(['-e', '-o', '-', inputFile], { maxBuffer }),
+      ]) {
+        assert.equal(result.status, 0, result.stderr)
+        assert.equal(result.stdout.length, expected.length)
+        assert.equal(result.stdout, expected)
+      }
+    } finally {
+      rmSync(tmpDir, { recursive: true })
+    }
+  })
+
+  test('a warning still sets the failure status after writing to a pipe', () => {
+    const result = cli(['-e', '--failure-level', 'WARN', '-'], {
+      input: '= Title\n\n=== Skipped level\n\n' + 'A'.repeat(2 * 1024 * 1024),
+      maxBuffer: 4 * 1024 * 1024,
+    })
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /section title out of sequence/)
+    assert.ok(result.stdout.endsWith('</p>\n</div>\n</div>'))
+  })
+
   test('--verbose prints processing information to stderr, not to the output on stdout', () => {
     const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
     try {
