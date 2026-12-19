@@ -231,12 +231,29 @@ export class Options {
       if (def.default !== undefined) entry.default = def.default
       parseArgsOptions[key] = entry
     }
-    const { values, positionals } = parseArgs({
-      args,
-      allowPositionals: true,
-      strict: false,
-      options: parseArgsOptions,
-    })
+    const config = { args, allowPositionals: true, options: parseArgsOptions }
+    let parsed
+    try {
+      parsed = parseArgs(config)
+    } catch (err) {
+      let message = err.message
+      if (err.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION') {
+        // The error does not expose the option name. Get its spelling from the tokens.
+        const { tokens } = parseArgs({ ...config, strict: false, tokens: true })
+        const unknown = tokens.find(
+          (token) =>
+            token.kind === 'option' &&
+            !Object.hasOwn(parseArgsOptions, token.name)
+        )
+        message = `invalid option: ${unknown.rawName}`
+      } else if (err.code !== 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') {
+        throw err
+      }
+      console.error(`${this.getProgramName()}: ${message}`)
+      console.error(this.buildHelpText())
+      process.exit(1)
+    }
+    const { values, positionals } = parsed
     this.values = values
     this.positionals = positionals
     this.stdin =
