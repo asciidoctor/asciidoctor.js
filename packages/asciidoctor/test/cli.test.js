@@ -100,6 +100,20 @@ describe('CLI smoke tests', () => {
     assert.ok(result.stdout.endsWith('</p>\n</div>\n</div>'))
   })
 
+  test('the command exits when a required library keeps the event loop alive', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
+    try {
+      const library = join(tmpDir, 'keepalive.cjs')
+      writeFileSync(library, 'setInterval(() => {}, 1000)\n')
+      const result = cli(['-r', library, '-e', '-'], { input: 'Hello', timeout: 30000 })
+      assert.equal(result.signal, null, 'the command should not be killed by the timeout')
+      assert.equal(result.status, 0, result.stderr)
+      assert.equal(result.stdout, '<div class="paragraph">\n<p>Hello</p>\n</div>')
+    } finally {
+      rmSync(tmpDir, { recursive: true })
+    }
+  })
+
   test('--verbose prints processing information to stderr, not to the output on stdout', () => {
     const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
     try {
