@@ -421,34 +421,26 @@ export class Invoker {
       process.exit(0)
     }
 
-    try {
-      this._prepareProcessor(values)
-      this._prepareExtensions(values)
-      const { options, failureLevel } = this.options
+    this._prepareProcessor(values)
+    this._prepareExtensions(values)
+    const { options, failureLevel } = this.options
 
-      const logger = LoggerManager.getLogger()
-      if (values.quiet) logger.setLevel(3)
-      else if (values.verbose) logger.setLevel(0)
+    const logger = LoggerManager.getLogger()
+    if (values.quiet) logger.setLevel(3)
+    else if (values.verbose) logger.setLevel(0)
 
-      const files = positionals.filter((f) => f !== '-')
+    const files = positionals.filter((f) => f !== '-')
 
-      if (stdin) {
-        await this._convertFromStdin(options)
-      } else if (files.length > 0) {
-        await this.convertFiles(files, options, values)
-      } else {
-        this.showHelp()
-        process.exit(0)
-      }
-
-      await this._exit(failureLevel)
-    } catch (e) {
-      // like Asciidoctor, only show the backtrace when --trace is set
-      if (values.trace) throw e
-      console.error(e?.message ?? e)
-      console.error('  Use --trace to show backtrace')
-      process.exit(1)
+    if (stdin) {
+      await this._convertFromStdin(options)
+    } else if (files.length > 0) {
+      await this.convertFiles(files, options, values)
+    } else {
+      this.showHelp()
+      process.exit(0)
     }
+
+    await this._exit(failureLevel)
   }
 
   /**
@@ -599,11 +591,25 @@ function _readFromStdin() {
 
 /**
  * Run the CLI.
- * Equivalent to `new Invoker(new Options().parse(argv)).invoke()`.
+ * Calls `new Invoker(new Options().parse(argv)).invoke()` and reports a failure like Asciidoctor does.
+ * Unless `--trace` is set, the message of the error and a hint are printed to stderr and the exit code is set to 1.
+ * With `--trace`, the error is thrown again, so its backtrace is shown.
+ *
+ * A CLI that extends {@link Invoker} calls `invoke()` itself, which rejects on failure,
+ * so it stays in control of the error handling and of the exit code.
  *
  * @param {string[]} [argv=process.argv]
  * @returns {Promise<void>}
  */
 export async function run(argv = process.argv) {
-  return new Invoker(new Options().parse(argv)).invoke()
+  const options = new Options().parse(argv)
+  try {
+    await new Invoker(options).invoke()
+  } catch (e) {
+    if (options.values.trace) throw e
+    console.error(e?.message ?? e)
+    console.error('  Use --trace to show backtrace')
+    // let Node.js flush stderr before it exits, process.exit() truncates a long message written to a pipe
+    process.exitCode = 1
+  }
 }

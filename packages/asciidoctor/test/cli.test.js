@@ -325,6 +325,7 @@ describe('--extension option', () => {
 })
 
 const EXTENDED_CLI = join(__dirname, 'fixtures', 'extended-cli.js')
+const FAILING_CLI = join(__dirname, 'fixtures', 'failing-cli.js')
 
 function extendedCli(args, opts = {}) {
   return spawnSync(process.execPath, [EXTENDED_CLI, ...args], { encoding: 'utf8', ...opts })
@@ -459,5 +460,14 @@ describe('CLI extensibility', () => {
       assert.equal(result.status, 0)
       assert.match(result.stdout.trim(), /extended:doc\.adoc:custom-flag=false:theme=$/)
     })
+
+    for (const args of [['doc.adoc'], ['--trace', 'doc.adoc']]) {
+      test(`invoke() rejects when subclass convertFiles() throws (${args.join(' ')})`, () => {
+        const result = spawnSync(process.execPath, [FAILING_CLI, ...args], { encoding: 'utf8' })
+        // the caller of invoke() handles the error and picks the exit code, with and without --trace
+        assert.equal(result.status, 42)
+        assert.equal(result.stderr, 'failing-cli: conversion failed\n')
+      })
+    }
   })
 })
