@@ -138,6 +138,7 @@ const BASE_OPTION_DEFINITIONS = {
   },
   help: {
     type: 'boolean',
+    short: 'h',
     describe:
       "show this help; show AsciiDoc syntax overview if topic is 'syntax'",
     metavar: '[syntax]',
@@ -231,29 +232,33 @@ export class Options {
       if (def.default !== undefined) entry.default = def.default
       parseArgsOptions[key] = entry
     }
-    const config = { args, allowPositionals: true, options: parseArgsOptions }
-    let parsed
-    try {
-      parsed = parseArgs(config)
-    } catch (err) {
-      let message = err.message
-      if (err.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION') {
-        // The error does not expose the option name. Get its spelling from the tokens.
-        const { tokens } = parseArgs({ ...config, strict: false, tokens: true })
-        const unknown = tokens.find(
-          (token) =>
-            token.kind === 'option' &&
-            !Object.hasOwn(parseArgsOptions, token.name)
-        )
-        message = `invalid option: ${unknown.rawName}`
-      } else if (err.code !== 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') {
-        throw err
+    // Parse in non-strict mode and validate the tokens here. The strict mode also rejects
+    // a value that starts with a dash when it is a separate argument (e.g. `-o -out.html`).
+    const { values, positionals, tokens } = parseArgs({
+      args,
+      allowPositionals: true,
+      strict: false,
+      tokens: true,
+      options: parseArgsOptions,
+    })
+    for (const token of tokens) {
+      if (token.kind !== 'option') continue
+      let message
+      if (!Object.hasOwn(parseArgsOptions, token.name)) {
+        message = `invalid option: ${token.rawName}`
+      } else if (parseArgsOptions[token.name].type === 'string') {
+        if (token.value === undefined) {
+          message = `Option '${token.rawName}' argument missing`
+        }
+      } else if (token.value !== undefined) {
+        message = `Option '${token.rawName}' does not take an argument`
       }
-      console.error(`${this.getProgramName()}: ${message}`)
-      console.error(this.buildHelpText())
-      process.exit(1)
+      if (message) {
+        console.error(`${this.getProgramName()}: ${message}`)
+        console.error(this.buildHelpText())
+        process.exit(1)
+      }
     }
-    const { values, positionals } = parsed
     this.values = values
     this.positionals = positionals
     this.stdin =

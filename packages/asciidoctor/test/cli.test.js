@@ -36,6 +36,13 @@ describe('CLI smoke tests', () => {
     assert.match(result.stderr, /--backend/)
   })
 
+  test('-h prints usage', () => {
+    const result = cli(['-h'])
+    assert.equal(result.status, 0)
+    assert.equal(result.stderr, `${new Options().buildHelpText()}\n`)
+    assert.match(result.stderr, /^ {2}-h, --help /m)
+  })
+
   test('no arguments prints usage', () => {
     const result = cli([])
     assert.equal(result.status, 0)
@@ -61,6 +68,29 @@ describe('CLI smoke tests', () => {
     assert.equal(result.status, 1)
     assert.match(result.stderr, /^asciidoctor: .*--embedded.*does not take an argument\nasciidoctor \[options/)
     assert.equal(result.stdout, '')
+  })
+
+  test('a string option without a value reports the error and usage', () => {
+    const result = cli(['doc.adoc', '-o'])
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /^asciidoctor: Option '-o' argument missing\nasciidoctor \[options/)
+    assert.equal(result.stdout, '')
+  })
+
+  test('a string option accepts a value that starts with a dash as a separate argument', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
+    try {
+      writeFileSync(join(tmpDir, 'doc.adoc'), 'A paragraph.')
+      const result = cli(['-e', '-o', '-out.html', '--destination-dir', '-dir', 'doc.adoc'], { cwd: tmpDir })
+      assert.equal(result.status, 0, result.stderr)
+      assert.equal(result.stderr, '')
+      assert.equal(
+        readFileSync(join(tmpDir, '-dir', '-out.html'), 'utf8'),
+        '<div class="paragraph">\n<p>A paragraph.</p>\n</div>'
+      )
+    } finally {
+      rmSync(tmpDir, { recursive: true })
+    }
   })
 
   test('convert stdin to stdout', () => {
