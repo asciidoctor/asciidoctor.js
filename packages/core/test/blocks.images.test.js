@@ -43,6 +43,18 @@ describe('Blocks', () => {
       )
     })
 
+    test('should not drop the extension from the alt text if the target of a block image ends with a path separator', async () => {
+      const input = 'image::images/a.b/[]'
+      const output = await convertStringToEmbedded(input)
+      assertXpath(output, '/*[@class="imageblock"]//img[@alt="a.b"]', 1)
+    })
+
+    test('should use the root path as alt text if the target of a block image is the root path', async () => {
+      const input = 'image::/[]'
+      const output = await convertStringToEmbedded(input)
+      assertXpath(output, '/*[@class="imageblock"]//img[@alt="/"]', 1)
+    })
+
     test('converts SVG image using img element by default', async () => {
       const input = 'image::tiger.svg[Tiger]'
       const output = await convertStringToEmbedded(input, { safe: 'server' })

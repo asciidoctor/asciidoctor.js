@@ -7,7 +7,9 @@
 //   - BOM detection uses the Unicode BOM codepoint U+FEFF instead of raw bytes,
 //     since JS strings are always UTF-16 and never carry an encoding tag.
 //   - File.basename / File.extname are reimplemented without the Node `path` module
-//     so this module works in browser (Opal) and Node environments alike.
+//     so this module works in browser and Node environments alike. Like in Ruby, the
+//     backslash is only a path separator on Windows (File::ALT_SEPARATOR). The drive
+//     letter of a Windows path is not handled.
 //   - mkdir_p delegates to Node's fs.mkdirSync with { recursive: true }.
 //   - String#succ (nextval) is implemented for the ASCII alphanumeric subset
 //     used by Asciidoctor list-numbering sequences.
@@ -243,8 +245,53 @@ export function rootname(filename) {
   return filename.indexOf('/', idx + 1) >= 0 ? filename : filename.slice(0, idx)
 }
 
+// The alternate path separator of the platform, like File::ALT_SEPARATOR in Ruby.
+// It is a backslash on Windows and null on every other platform (including the browser).
+const ALT_SEPARATOR =
+  typeof process !== 'undefined' && process.platform === 'win32' ? '\\' : null
+
+/**
+ * Return the last segment of a path, like File.basename in Ruby.
+ *
+ * The trailing path separators are ignored, and a path that only contains path
+ * separators is the root path. The suffix is only removed when it is not the
+ * whole name. The suffix ".*" removes any extension.
+ *
+ * @param {string} path - the path String to process
+ * @param {string|null} [suffix=null] - the String suffix to remove from the last segment
+ * @param {string|null} [altSeparator=ALT_SEPARATOR] - the alternate path separator of the platform
+ * @returns {string} the last segment of the path, without the suffix
+ * @internal
+ */
+export function fileBasename(
+  path,
+  suffix = null,
+  altSeparator = ALT_SEPARATOR
+) {
+  const isSeparator = (ch) => ch === '/' || ch === altSeparator
+  let end = path.length
+  while (end > 0 && isSeparator(path[end - 1])) end--
+  if (end === 0) return path.length > 0 ? '/' : ''
+  let start = end
+  while (start > 0 && !isSeparator(path[start - 1])) start--
+  const base = path.slice(start, end)
+  if (!suffix) return base
+  if (suffix === '.*') {
+    // the leading dots are part of the name, not the start of an extension
+    let nameStart = 0
+    while (base[nameStart] === '.') nameStart++
+    const idx = base.lastIndexOf('.')
+    return idx > nameStart ? base.slice(0, idx) : base
+  }
+  return base.length > suffix.length && base.endsWith(suffix)
+    ? base.slice(0, -suffix.length)
+    : base
+}
+
 /**
  * Retrieve the basename of a filename, optionally removing the extension.
+ *
+ * The backslash is only a path separator on Windows.
  *
  * @param {string} filename - the String file name to process
  * @param {boolean|string|null} [dropExt=null] - a Boolean flag or an explicit String extension to drop
@@ -258,17 +305,8 @@ export function rootname(filename) {
  * // => "tiger"
  */
 export function basename(filename, dropExt = null) {
-  // Split on both POSIX and Windows separators, take the last non-empty segment.
-  const base =
-    filename
-      .replace(/[/\\]+$/, '')
-      .split(/[/\\]/)
-      .pop() ?? filename
-  if (!dropExt) return base
-  const ext = dropExt === true ? extname(base) : dropExt
-  return ext && ext !== base && base.endsWith(ext)
-    ? base.slice(0, -ext.length)
-    : base
+  if (!dropExt) return fileBasename(filename)
+  return fileBasename(filename, dropExt === true ? extname(filename) : dropExt)
 }
 
 /**
@@ -296,8 +334,9 @@ export function isExtname(path) {
 export function extname(path, fallback = '') {
   const idx = path.lastIndexOf('.')
   if (idx < 0 || idx + 1 === path.length) return fallback
-  // treat both '/' and '\\' as path separators (Windows support)
-  if (path.indexOf('/', idx + 1) >= 0 || path.indexOf('\\', idx + 1) >= 0)
+  if (path.indexOf('/', idx + 1) >= 0) return fallback
+  // the backslash is only a path separator on Windows
+  if (ALT_SEPARATOR && path.indexOf(ALT_SEPARATOR, idx + 1) >= 0)
     return fallback
   return path.slice(idx)
 }
