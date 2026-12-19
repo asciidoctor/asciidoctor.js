@@ -35,6 +35,7 @@ Bug Fixes::
 * Keep the colons in the value of a `set` directive and in the seed of a `counter` or `counter2` directive (e.g. `+{set:url:http://example.org/a:b}+`), like Asciidoctor does. The value was cut at the second colon (https://github.com/asciidoctor/asciidoctor.js/issues/1963[#1963])
 * Ignore a trailing comma in an index term (e.g. `+(((a,b,)))+`) and in the names of a man page, and a trailing line ending in `Cell#lines()`, like Asciidoctor does, instead of adding an empty entry (https://github.com/asciidoctor/asciidoctor.js/issues/1963[#1963])
 * Split the roles of a node on runs of spaces, tabs and line endings in `getRoles()` and `removeRole()`, like Asciidoctor does, so two spaces between roles no longer produce an empty role. `removeRole()` also removes every occurrence of the role (https://github.com/asciidoctor/asciidoctor.js/issues/1963[#1963])
+* Keep the name of a file that is only an extension (e.g. `.hidden` or `dir/.gitignore`) when the extension is removed from the base name, like Asciidoctor does. The result was an empty string, so `image:.hidden[]` and `image::dir/.gitignore[]` got an empty alt text, and the `docname` attribute was empty when the input file was named `.adoc` (https://github.com/asciidoctor/asciidoctor.js/pull/1979[#1979])
 
 == v4.4.0 (2026-12-06)
 

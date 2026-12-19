@@ -33,6 +33,16 @@ describe('Blocks', () => {
       )
     })
 
+    test('should use the file name as alt text if the target of a block image is a dotfile', async () => {
+      const input = 'image::images/.hidden[]'
+      const output = await convertStringToEmbedded(input)
+      assertXpath(
+        output,
+        '/*[@class="imageblock"]//img[@src="images/.hidden"][@alt=".hidden"]',
+        1
+      )
+    })
+
     test('converts SVG image using img element by default', async () => {
       const input = 'image::tiger.svg[Tiger]'
       const output = await convertStringToEmbedded(input, { safe: 'server' })
