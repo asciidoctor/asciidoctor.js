@@ -207,6 +207,14 @@ export class RevisionInfo {
 
 // ── Document ──────────────────────────────────────────────────────────────────
 
+// Ruby raises NotImplementedError, which is not a StandardError, so load() does not add its context to the message.
+export class NotImplementedError extends Error {
+  constructor(msg) {
+    super(msg)
+    this.name = 'NotImplementedError'
+  }
+}
+
 export class Document extends AbstractBlock {
   /** @internal */
   _converter
@@ -2359,7 +2367,7 @@ export class Document extends AbstractBlock {
         attrs.outfilesuffix = traits.outfilesuffix
       }
     } else {
-      throw new Error(
+      throw new NotImplementedError(
         `asciidoctor: FAILED: missing converter for backend '${newBackend}'. Processing aborted.`
       )
     }
