@@ -526,7 +526,8 @@ CLI version ${pkg.version}`
     const logger = LoggerManager.getLogger()
     const maxSeverity = logger.getMaxSeverity()
     const code = maxSeverity !== null && maxSeverity >= failureLevel ? 1 : 0
-    process.exit(code)
+    // Let Node flush pending writes when stdout is a pipe.
+    process.exitCode = code
   }
 }
 
