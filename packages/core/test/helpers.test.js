@@ -7,6 +7,7 @@ import {
   asyncReplace,
   basename,
   extname,
+  fileBasename,
   globalRx,
   isExtname,
   rootname,
@@ -51,6 +52,39 @@ describe('Helpers', () => {
       assert.equal(basename('docs/.adoc', '.adoc'), '.adoc')
     })
 
+    test('basename should not drop the extname of a directory', () => {
+      assert.equal(basename('a.b/', true), 'a.b')
+      assert.equal(basename('docs/a.b//', true), 'a.b')
+      assert.equal(basename('a.b/', '.b'), 'a')
+    })
+
+    test('basename should return the root path if the path only contains path separators', () => {
+      assert.equal(basename('/'), '/')
+      assert.equal(basename('/', true), '/')
+      assert.equal(basename('//', '.adoc'), '/')
+      assert.equal(basename('', true), '')
+    })
+
+    test('basename should drop any extname if the extension is .*', () => {
+      assert.equal(basename('docs/a.png', '.*'), 'a')
+      assert.equal(basename('a.b.png', '.*'), 'a.b')
+      assert.equal(basename('a', '.*'), 'a')
+      assert.equal(basename('a.', '.*'), 'a')
+      assert.equal(basename('.hidden', '.*'), '.hidden')
+      assert.equal(basename('..png', '.*'), '..png')
+      assert.equal(basename('.hidden.png', '.*'), '.hidden')
+    })
+
+    test('basename should only use the backslash as a path separator on Windows', () => {
+      assert.equal(fileBasename('a\\.b', '.b', null), 'a\\')
+      assert.equal(fileBasename('a\\b.adoc', '.adoc', null), 'a\\b')
+      assert.equal(fileBasename('a\\b\\', null, null), 'a\\b\\')
+      assert.equal(fileBasename('a\\.b', '.b', '\\'), '.b')
+      assert.equal(fileBasename('a\\b.adoc', '.adoc', '\\'), 'b')
+      assert.equal(fileBasename('a/b\\', null, '\\'), 'b')
+      assert.equal(fileBasename('\\', null, '\\'), '/')
+    })
+
     test('isExtname should return whether path contains an extname', () => {
       assert.ok(isExtname('document.adoc'))
       assert.ok(isExtname('path/to/document.adoc'))
@@ -66,6 +100,13 @@ describe('Helpers', () => {
       assert.equal(extname('include.d/basename'), '')
       assert.equal(extname('path.'), '')
       assert.equal(extname('basename', null), null)
+    })
+
+    test('extname should only use the backslash as a path separator on Windows', () => {
+      const windows =
+        typeof process !== 'undefined' && process.platform === 'win32'
+      assert.equal(extname('a.b\\c'), windows ? '' : '.b\\c')
+      assert.equal(extname('a\\b.adoc'), '.adoc')
     })
   })
 
