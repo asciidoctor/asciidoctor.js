@@ -36,6 +36,7 @@ Bug Fixes::
 * Ignore a trailing comma in an index term (e.g. `+(((a,b,)))+`) and in the names of a man page, and a trailing line ending in `Cell#lines()`, like Asciidoctor does, instead of adding an empty entry (https://github.com/asciidoctor/asciidoctor.js/issues/1963[#1963])
 * Split the roles of a node on runs of spaces, tabs and line endings in `getRoles()` and `removeRole()`, like Asciidoctor does, so two spaces between roles no longer produce an empty role. `removeRole()` also removes every occurrence of the role (https://github.com/asciidoctor/asciidoctor.js/issues/1963[#1963])
 * Keep the name of a file that is only an extension (e.g. `.hidden` or `dir/.gitignore`) when the extension is removed from the base name, like Asciidoctor does. The result was an empty string, so `image:.hidden[]` and `image::dir/.gitignore[]` got an empty alt text, and the `docname` attribute was empty when the input file was named `.adoc` (https://github.com/asciidoctor/asciidoctor.js/pull/1979[#1979])
+* Reject an unknown CLI option, print the error and usage, and exit with code 1 before converting any files. A CLI that extends `Options` must register its custom options with `addOption()` before reading them from `values`. A boolean option given a value (e.g. `--embedded=x`) is also rejected (https://github.com/asciidoctor/asciidoctor.js/issues/1978[#1978])
 
 == v4.4.0 (2026-12-06)
 

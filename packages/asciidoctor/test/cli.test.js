@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
@@ -39,6 +39,27 @@ describe('CLI smoke tests', () => {
     const result = cli([])
     assert.equal(result.status, 0)
     assert.match(result.stderr, /asciidoctor \[options\.\.\.\] files\.\.\./)
+  })
+
+  test('an unknown option reports the error and usage without converting the file', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
+    try {
+      writeFileSync(join(tmpDir, 'doc.adoc'), 'A paragraph.')
+      const result = cli(['--nope', 'doc.adoc'], { cwd: tmpDir })
+      assert.equal(result.status, 1)
+      assert.equal(result.stderr, `asciidoctor: invalid option: --nope\n${new Options().buildHelpText()}\n`)
+      assert.equal(result.stdout, '')
+      assert.equal(existsSync(join(tmpDir, 'doc.html')), false)
+    } finally {
+      rmSync(tmpDir, { recursive: true })
+    }
+  })
+
+  test('a boolean option with a value reports the error and usage', () => {
+    const result = cli(['--embedded=x', '-'], { input: 'A paragraph.' })
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /^asciidoctor: .*--embedded.*does not take an argument\nasciidoctor \[options/)
+    assert.equal(result.stdout, '')
   })
 
   test('convert stdin to stdout', () => {
@@ -297,6 +318,14 @@ describe('CLI extensibility', () => {
       const result = extendedCli(['--help'])
       assert.equal(result.status, 0)
       assert.match(result.stderr, /^extended-cli \[options\.\.\.\] files\.\.\./)
+    })
+
+    test('an unknown option reports the subclass program name and help', () => {
+      const result = extendedCli(['-Z', 'doc.adoc'])
+      assert.equal(result.status, 1)
+      assert.match(result.stderr, /^extended-cli: invalid option: -Z\nextended-cli \[options/)
+      assert.match(result.stderr, /--custom-flag/)
+      assert.equal(result.stdout, '')
     })
 
     test('subclass convertFiles() receives custom option values', () => {
