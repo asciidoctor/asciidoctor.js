@@ -57,6 +57,9 @@ export class RevisionInfo {
     getDate(): any;
     getRemark(): any;
 }
+export class NotImplementedError extends Error {
+    constructor(msg: any);
+}
 export class Document extends AbstractBlock<string> {
     /**
      * Factory — create and fully parse a Document asynchronously.

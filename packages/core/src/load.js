@@ -19,7 +19,7 @@ import { SpaceDelimiterRx, EscapedSpaceRx } from './rx.js'
 import { NULL } from './constants.js'
 import { NullLogger, withLogger, getContextLogger } from './logging.js'
 import { basename, extname, lookupTable } from './helpers.js'
-import { Document } from './document.js'
+import { Document, NotImplementedError } from './document.js'
 import { Converter, converterFactoryFor, resolveBackend } from './converter.js'
 import { SyntaxHighlighter } from './syntax_highlighter.js'
 import HighlightJsAdapter from './syntaxHighlighter/highlightjs.js'
@@ -163,6 +163,8 @@ async function _doLoad(input, options, explicitLogger = null) {
       doc = new Document(source, options)
     }
   } catch (e) {
+    // like Asciidoctor, report a missing converter as is (in Ruby, the rescue clause only handles a StandardError)
+    if (e instanceof NotImplementedError) throw e
     const docfile = attrs.docfile || '<stdin>'
     const context = `asciidoctor: FAILED: ${docfile}: Failed to load AsciiDoc document`
     let wrapped

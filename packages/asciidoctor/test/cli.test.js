@@ -233,8 +233,11 @@ describe('CLI smoke tests', () => {
   test('reports an error without a backtrace when --trace is not set', () => {
     const result = cli(['-b', 'unknown', '-'], { input: 'A paragraph.' })
     assert.equal(result.status, 1)
-    assert.match(result.stderr, /missing converter for backend 'unknown'/)
-    assert.match(result.stderr, /^ {2}Use --trace to show backtrace$/m)
+    // same output as Asciidoctor
+    assert.equal(
+      result.stderr,
+      "asciidoctor: FAILED: missing converter for backend 'unknown'. Processing aborted.\n  Use --trace to show backtrace\n"
+    )
     assert.doesNotMatch(result.stderr, /^\s+at /m)
   })
 

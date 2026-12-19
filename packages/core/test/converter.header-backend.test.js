@@ -74,4 +74,17 @@ describe('Backend set in the document header', () => {
       /missing converter for backend 'unknown'/
     )
   })
+
+  test('should report a missing converter without the context of the load, like Asciidoctor', async () => {
+    const message =
+      "asciidoctor: FAILED: missing converter for backend 'unknown'. Processing aborted."
+    await assert.rejects(convert('content', { backend: 'unknown' }), {
+      name: 'NotImplementedError',
+      message,
+    })
+    await assert.rejects(convert('= Title\n:backend: unknown\n\ncontent'), {
+      name: 'NotImplementedError',
+      message,
+    })
+  })
 })
