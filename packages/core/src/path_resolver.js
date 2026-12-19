@@ -529,7 +529,7 @@ function _computeRelativePath(target, base) {
 }
 
 // Simple SecurityError class (Ruby raises SecurityError).
-class SecurityError extends Error {
+export class SecurityError extends Error {
   constructor(msg) {
     super(msg)
     this.name = 'SecurityError'
