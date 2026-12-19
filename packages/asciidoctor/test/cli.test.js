@@ -1,10 +1,11 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
+import { once } from 'node:events'
 import { Options, Invoker } from '../lib/cli.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -98,6 +99,20 @@ describe('CLI smoke tests', () => {
     assert.equal(result.status, 1)
     assert.match(result.stderr, /section title out of sequence/)
     assert.ok(result.stdout.endsWith('</p>\n</div>\n</div>'))
+  })
+
+  test('a reader that stops early does not make the command fail', async () => {
+    const child = spawn(process.execPath, [CLI, '-e', '-'])
+    let stderr = ''
+    child.stderr.setEncoding('utf8')
+    child.stderr.on('data', (chunk) => (stderr += chunk))
+    // Close the read end of the pipe after the first chunk, like `head` does.
+    child.stdout.once('data', () => child.stdout.destroy())
+    child.stdin.on('error', () => {})
+    child.stdin.end('A'.repeat(2 * 1024 * 1024))
+    const [status] = await once(child, 'close')
+    assert.equal(stderr, '')
+    assert.equal(status, 0)
   })
 
   test('the command exits when a required library keeps the event loop alive', () => {

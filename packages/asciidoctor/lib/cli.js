@@ -386,6 +386,9 @@ export class Invoker {
     const { values, positionals, argv, stdin } = this.options
     const args = argv.slice(2)
 
+    _ignoreBrokenPipe(process.stdout)
+    _ignoreBrokenPipe(process.stderr)
+
     if (values.version || (values.verbose && args.length === 1)) {
       this.showVersion()
       process.exit(0)
@@ -531,6 +534,16 @@ CLI version ${pkg.version}`
     await Promise.all([_flush(process.stdout), _flush(process.stderr)])
     process.exit(code)
   }
+}
+
+/**
+ * Ignore the error emitted when the reader of the stream is gone (e.g. `asciidoctor -o - doc.adoc | head`).
+ * The remaining output has nowhere to go, so this is a normal end of output.
+ */
+function _ignoreBrokenPipe(stream) {
+  stream.on('error', (err) => {
+    if (err.code !== 'EPIPE') throw err
+  })
 }
 
 /** Resolve once everything written to the stream so far has been handed to the operating system. */
