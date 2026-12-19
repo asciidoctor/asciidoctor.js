@@ -1,6 +1,11 @@
 /**
  * Run the CLI.
- * Equivalent to `new Invoker(new Options().parse(argv)).invoke()`.
+ * Calls `new Invoker(new Options().parse(argv)).invoke()` and reports a failure like Asciidoctor does.
+ * Unless `--trace` is set, the message of the error and a hint are printed to stderr and the exit code is set to 1.
+ * With `--trace`, the error is thrown again, so its backtrace is shown.
+ *
+ * A CLI that extends {@link Invoker} calls `invoke()` itself, which rejects on failure,
+ * so it stays in control of the error handling and of the exit code.
  *
  * @param {string[]} [argv=process.argv]
  * @returns {Promise<void>}
