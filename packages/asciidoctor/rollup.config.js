@@ -99,7 +99,7 @@ export default {
   try { const sea = require('node:sea'); if (sea.isSea()) return sea.getAsset(key, 'utf8') } catch (_) {}
   return null
 }`,
-    footer: `if (require.main === module) { exports.run().catch((e) => { console.error(e); process.exit(1) }) }`,
+    footer: `if (require.main === module) { exports.run().catch((e) => { console.error(e); process.exitCode = 1 }) }`,
   },
   external: (id) => id.startsWith('node:'),
   plugins: [
