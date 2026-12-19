@@ -526,9 +526,19 @@ CLI version ${pkg.version}`
     const logger = LoggerManager.getLogger()
     const maxSeverity = logger.getMaxSeverity()
     const code = maxSeverity !== null && maxSeverity >= failureLevel ? 1 : 0
-    // Let Node flush pending writes when stdout is a pipe.
-    process.exitCode = code
+    // Wait for the pending writes, which are asynchronous when the stream is a pipe.
+    // Then force the exit, so a timer or a socket left open by a library or an extension cannot keep the process alive.
+    await Promise.all([_flush(process.stdout), _flush(process.stderr)])
+    process.exit(code)
   }
+}
+
+/** Resolve once everything written to the stream so far has been handed to the operating system. */
+function _flush(stream) {
+  return new Promise((resolve) => {
+    if (stream.destroyed || !stream.writable) resolve()
+    else stream.write('', () => resolve())
+  })
 }
 
 function _readFromStdin() {
