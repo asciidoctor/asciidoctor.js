@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os'
 
 import { convert, convertFile, render, renderFile } from '../src/convert.js'
+import { loadFile } from '../src/load.js'
 
 const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), 'fixtures')
 
@@ -577,5 +578,19 @@ describe('stylesheet copying (linkcss + copycss)', () => {
         code: 'ENOENT',
       })
     })
+  })
+})
+
+// ── loadFile() ────────────────────────────────────────────────────────────────
+
+test('loadFile keeps the file name as docname if the file name is only an extension', async () => {
+  await withTmpDir(async (dir) => {
+    for (const name of ['.adoc', '.hidden']) {
+      const inputPath = join(dir, name)
+      await writeFile(inputPath, 'Hello', 'utf8')
+      const doc = await loadFile(inputPath, { safe: 'safe' })
+      assert.equal(doc.getAttribute('docfilesuffix'), name)
+      assert.equal(doc.getAttribute('docname'), name)
+    }
   })
 })

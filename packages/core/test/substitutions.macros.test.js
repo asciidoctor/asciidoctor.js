@@ -225,10 +225,10 @@ describe('Substitutions', () => {
     })
 
     test('an image macro whose target is a dotfile should use the file name as alt text', async () => {
-      const para = await blockFromString('image:.tiger[]')
+      const para = await blockFromString('image:.hidden[]')
       assert.equal(
         normalizeTagSpaces(await para.subMacros(para.source)),
-        '<span class="image"><img src=".tiger" alt=".tiger"></span>'
+        '<span class="image"><img src=".hidden" alt=".hidden"></span>'
       )
     })
 
