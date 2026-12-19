@@ -131,3 +131,6 @@ export class PathResolver {
         toString(): string;
     };
 }
+export class SecurityError extends Error {
+    constructor(msg: any);
+}

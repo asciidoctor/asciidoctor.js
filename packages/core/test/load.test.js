@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path'
 
 import { load, loadFile } from '../src/load.js'
 import { convert } from '../src/convert.js'
+import { Extensions } from '../src/extensions.js'
 
 const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), './fixtures')
 
@@ -87,4 +88,22 @@ test('load file with UTF-8 BOM via loadFile', async () => {
   const doc = await loadFile(bomPath, { safe: 'safe' })
   assert.equal(doc.doctitle(), '人')
   assert.doesNotMatch(doc.doctitle(), /﻿|ï»¿/)
+})
+
+test('should report a security error without the context of the load, like Asciidoctor', async () => {
+  const registry = Extensions.create()
+  registry.preprocessor(function () {
+    this.process((doc, reader) => {
+      doc.normalizeSystemPath('/etc/passwd', null, '/tmp/jail', {
+        recover: false,
+        target_name: 'file',
+      })
+      return reader
+    })
+  })
+  await assert.rejects(load('text', { extension_registry: registry }), {
+    name: 'SecurityError',
+    message:
+      'file /etc/passwd is outside of jail: /tmp/jail (disallowed in safe mode)',
+  })
 })
