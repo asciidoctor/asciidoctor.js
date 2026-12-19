@@ -99,6 +99,8 @@ export function rootname(filename: string): string;
 /**
  * Retrieve the basename of a filename, optionally removing the extension.
  *
+ * The backslash is only a path separator on Windows.
+ *
  * @param {string} filename - the String file name to process
  * @param {boolean|string|null} [dropExt=null] - a Boolean flag or an explicit String extension to drop
  * @returns {string} the String filename with leading directories removed and, optionally, the extension removed
