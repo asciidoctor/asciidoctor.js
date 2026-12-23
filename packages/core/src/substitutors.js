@@ -1260,7 +1260,7 @@ export const Substitutors = {
             target = `#${fragment}`
           } else if (
             (fragment.includes(' ') || fragment.toLowerCase() !== fragment) &&
-            (refid = await doc.resolveId(fragment))
+            (refid = await doc._resolveNaturalRef(fragment))
           ) {
             fragment = refid
             target = `#${refid}`
