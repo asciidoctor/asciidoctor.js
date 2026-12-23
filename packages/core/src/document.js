@@ -73,6 +73,9 @@ export class ImageReference {
 import { Footnote } from './footnote.js'
 export { Footnote }
 
+// Matches a title that contains a cross reference or a footnote.
+const XREF_OR_FOOTNOTE_HINT_RX = /<<.+>>|(?:xref:\S|footnote:).*\[/
+
 // List item / table cell / dlist text is substituted eagerly, ahead of normal body
 // conversion (see the Pass 2 comment in Document#parse), so a footnote macro found there
 // cannot yet know its real, document-order index -- an ordinary block elsewhere might
@@ -247,6 +250,9 @@ export class Document extends AbstractBlock {
   _headerAttributes
   /** @internal */
   _reftexts
+  /** @internal Whether the reftext→id lookup map covers the references of this document;
+   * see {@link _resolveNaturalRef}. */
+  _reftextsMapped
   /** @internal */
   _parsed
   /** @internal */
@@ -418,6 +424,7 @@ export class Document extends AbstractBlock {
 
     this._parsed = false
     this._reftexts = null
+    this._reftextsMapped = false
     this.header = null
     this._headerAttributes = null
     this._counters = lookupTable()
@@ -673,6 +680,7 @@ export class Document extends AbstractBlock {
     }
     // Build the reftext→id lookup map so that resolveId() is synchronous.
     await this._buildReftextsMap()
+    this._reftextsMapped = true
     // Pass 2: list item / table cell / dlist text, now that natural cross-references
     // can be resolved against the reftext→id map. Footnotes found during this pass cannot
     // yet know their real, document-order index -- an ordinary block elsewhere may precede
@@ -913,6 +921,36 @@ export class Document extends AbstractBlock {
     // Fallback: scan refs synchronously (for documents not parsed via parse()).
     for (const [id, ref] of Object.entries(this.catalog.refs)) {
       const xreftext = ref.reftext ?? null
+      if (xreftext === text) return id
+    }
+    return null
+  }
+
+  /**
+   * @private
+   * @internal
+   * Find the first registered reference matching the given reftext while substitutions
+   * are applied. Unlike {@link resolveId}, it also finds a section or a block by its title
+   * before the reftext→id map is built, which is when the titles are substituted.
+   * @param {string} text - The reftext to look up.
+   * @returns {Promise<string|null>} The matching ID, or null.
+   */
+  async _resolveNaturalRef(text) {
+    if (this._reftextsMapped) return this.resolveId(text)
+    const refs = this.catalog.refs
+    for (const id of reftextIndexFor(refs).ids) {
+      const ref = refs[id]
+      if (!ref) continue
+      if (ref._convertedReftext === undefined) await ref.precomputeReftext?.()
+      let xreftext = ref.reftext
+      // A title that contains a cross reference or a footnote cannot match. Do not
+      // substitute it ahead of its turn: the target of the cross reference may not be
+      // registered yet, and the footnotes are numbered in document order.
+      const title = xreftext ? null : ref.rawTitle
+      if (title && !XREF_OR_FOOTNOTE_HINT_RX.test(title)) {
+        await ref.precomputeTitle()
+        xreftext = ref.title
+      }
       if (xreftext === text) return id
     }
     return null
