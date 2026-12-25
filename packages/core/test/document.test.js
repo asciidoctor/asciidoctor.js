@@ -58,6 +58,12 @@ const convert = async (input, opts = {}) =>
   (await parse(input, { standalone: true, ...opts })).convert()
 // convert to embedded HTML (no <html> wrapper)
 const embed = async (input, opts = {}) => (await parse(input, opts)).convert()
+// collect the target and the text of each footnote reference in the HTML output
+const footnoteRefs = (output) =>
+  Array.from(
+    output.matchAll(/class="footnote" href="#([^"]*)"[^>]*>([^<]*)</g),
+    ([, target, text]) => [target, text]
+  )
 
 // ── DocumentTitle ─────────────────────────────────────────────────────────────
 
@@ -503,6 +509,41 @@ describe('Catalog', () => {
     assert.equal(footnotes[0].getText(), 'one')
     assert.equal(footnotes[1].getIndex(), 2)
     assert.equal(footnotes[1].getText(), 'two')
+  })
+
+  test('should use the index of a footnote defined in a list item when it is reused in other list items', async () => {
+    const output = await embed(
+      '* one footnote:fn1[a note]\n** two footnote:fn1[]\n* three footnote:fn1[]\n\nfour footnote:fn1[] five footnote:[another note]'
+    )
+    assert.deepEqual(footnoteRefs(output), [
+      ['_footnotedef_1', '1'],
+      ['_footnotedef_1', '1'],
+      ['_footnotedef_1', '1'],
+      ['_footnotedef_1', '1'],
+      ['_footnotedef_2', '2'],
+    ])
+  })
+
+  test('should use the index of a footnote defined in a table cell when it is reused in other cells', async () => {
+    const output = await embed(
+      '|===\n|one footnote:fn1[a note] |two footnote:[another note]\n|three footnote:fn1[] |four footnote:fn1[]\n|==='
+    )
+    assert.deepEqual(footnoteRefs(output), [
+      ['_footnotedef_1', '1'],
+      ['_footnotedef_2', '2'],
+      ['_footnotedef_1', '1'],
+      ['_footnotedef_1', '1'],
+    ])
+  })
+
+  test('should use the index of a footnote defined in a list item when a preceding paragraph refers to it', async () => {
+    const output = await embed(
+      'one footnote:fn1[]\n\n* two footnote:fn1[a note]'
+    )
+    assert.deepEqual(footnoteRefs(output), [
+      ['_footnotedef_1', '1'],
+      ['_footnotedef_1', '1'],
+    ])
   })
 })
 

@@ -233,6 +233,10 @@ export class Document extends AbstractBlock {
   /** @internal Monotonic id source for footnote index placeholders; see
    * {@link _deferFootnoteIndex}. */
   _footnotePlaceholderSeq = 0
+  /** @internal Real index of each deferred footnote, by placeholder. The placeholder is
+   * replaced on the footnote itself once it is resolved, but the text of other references
+   * to the same footnote may still contain it; see {@link _resolveFootnotePlaceholdersIn}. */
+  _resolvedFootnoteIndexes = new Map()
   /** @internal Set for the duration of {@link convert}, so that ListItem#text and
    * Table.Cell#text know whether they're being read during real, document-order
    * conversion (safe to resolve a pending footnote index placeholder) or from elsewhere --
@@ -776,7 +780,9 @@ export class Document extends AbstractBlock {
    */
   _resolveFootnoteIndex(footnote) {
     if (typeof footnote.index !== 'number') {
+      const placeholder = footnote.index
       footnote.index = this.counter('footnote-number')
+      this._resolvedFootnoteIndexes.set(placeholder, footnote.index)
     }
     return footnote.index
   }
@@ -800,21 +806,17 @@ export class Document extends AbstractBlock {
     if (typeof text !== 'string' || !text.includes(FOOTNOTE_PLACEHOLDER_MARK)) {
       return text
     }
-    // Cache resolutions within this call: the same placeholder can appear more than once
-    // in `text` (e.g. a footnote definition followed by an xref to it in the same item),
-    // and resolving mutates footnote.index to a real number -- so a lookup by placeholder
-    // would no longer find it on the second occurrence.
-    const resolved = new Map()
     return text.replace(FOOTNOTE_PLACEHOLDER_RX, (placeholder) => {
-      if (resolved.has(placeholder)) return resolved.get(placeholder)
+      // Another reference to the same footnote may have resolved it already, in this text,
+      // in another list item or table cell, or in an ordinary block.
+      const index = this._resolvedFootnoteIndexes.get(placeholder)
+      if (index != null) return String(index)
       const footnote = this.catalog.footnotes.find(
         (f) => f.index === placeholder
       )
-      const value = footnote
+      return footnote
         ? String(this._resolveFootnoteIndex(footnote))
         : placeholder
-      resolved.set(placeholder, value)
-      return value
     })
   }
 
