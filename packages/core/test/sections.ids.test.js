@@ -52,6 +52,33 @@ describe('Sections', () => {
       )
     })
 
+    test('synthetic id removes superscript and subscript digits and fractions', async () => {
+      const doc = await documentFromString(
+        '== CO\u2082 emissions\n\n== Area in m\u00b2\n\n== Add \u00bd cup of sugar'
+      )
+      assert.deepEqual(
+        doc.blocks.map((sec) => sec.id),
+        ['_co_emissions', '_area_in_m', '_add_cup_of_sugar']
+      )
+    })
+
+    test('synthetic id keeps decimal digits and letter numbers of any script', async () => {
+      // \u0663 is the Arabic-Indic digit three, \u216b the Roman numeral twelve
+      const sec = await blockFromString('== Step \u0663 of \u216b')
+      assert.equal(sec.id, '_step_\u0663_of_\u217b')
+    })
+
+    test('xref to a synthetic id of a title that contains a subscript digit is resolved', async () => {
+      const doc = await documentFromString(
+        '== CO\u2082 emissions\n\ncontent\n\nSee <<_co_emissions>>.'
+      )
+      const output = await doc.convert()
+      assert.equal(
+        output.match(/<p>See .*<\/p>/)?.[0],
+        '<p>See <a href="#_co_emissions">CO\u2082 emissions</a>.</p>'
+      )
+    })
+
     test('synthetic id removes repeating separators', async () => {
       const sec = await blockFromString('== Section $ One')
       assert.equal(sec.id, '_section_one')
