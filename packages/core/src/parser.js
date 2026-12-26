@@ -1887,7 +1887,7 @@ export class Parser {
   ) {
     const listType = listBlock.context
     const dlist = listType === 'dlist'
-    let listTerm, listItem, hasText, sourcemapAssignmentDeferred
+    let listTerm, listItem, hasText, blockCursor
 
     if (dlist) {
       const termText = match[1]
@@ -1907,11 +1907,19 @@ export class Parser {
       listItem = new ListItem(listBlock, itemText)
       if (listBlock.document.sourcemap) {
         listTerm.sourceLocation = reader.cursor
+        // first skip the line with the term (it gets put back onto the reader by nextBlock)
+        await reader.readLine()
         if (hasText) {
           listItem.sourceLocation = listTerm.sourceLocation
+          blockCursor = reader.cursor
         } else {
-          sourcemapAssignmentDeferred = true
+          await reader.skipBlankLines()
+          listItem.sourceLocation = blockCursor = reader.cursor
         }
+      } else {
+        // first skip the line with the term (it gets put back onto the reader by nextBlock)
+        await reader.readLine()
+        blockCursor = reader.cursor
       }
     } else {
       hasText = true
@@ -1981,10 +1989,11 @@ export class Parser {
           if (am) Parser.catalogInlineAnchor(am[1], am[2], listItem, reader)
         }
       }
+      // first skip the line with the marker (it gets put back onto the reader by nextBlock)
+      await reader.readLine()
+      blockCursor = reader.cursor
     }
 
-    await reader.readLine()
-    const blockCursor = reader.cursor
     const Rdr = Reader
     const listItemLines = await Parser.readLinesForListItem(
       reader,
@@ -1995,7 +2004,6 @@ export class Parser {
     const listItemReader = new Rdr(listItemLines, blockCursor)
 
     if (await listItemReader.hasMoreLines()) {
-      if (sourcemapAssignmentDeferred) listItem.sourceLocation = blockCursor
       const commentLines = await listItemReader.skipLineComments()
       const subsequentLine = await listItemReader.peekLine()
       if (subsequentLine != null) {
