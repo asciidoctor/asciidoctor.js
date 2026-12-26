@@ -567,14 +567,17 @@ export function nextval(current) {
   // with carry.  If NO alphanumeric character exists, increment the rightmost
   // character's Unicode code point instead.
   const chars = [...current] // split by Unicode code point (handles surrogate pairs)
-  let hasAlnum = false
+  let carry = ''
+  let carryIndex = -1
   for (let i = chars.length - 1; i >= 0; i--) {
     const code = chars[i].codePointAt(0)
     const isLower = code >= 97 && code <= 122
     const isUpper = code >= 65 && code <= 90
     const isDigit = code >= 48 && code <= 57
     if (!isLower && !isUpper && !isDigit) continue
-    hasAlnum = true
+    // Across a separator Ruby only carries between characters of the same
+    // kind: A-Z becomes B-A, but REQ-9 becomes REQ-10.
+    if (carryIndex > i + 1 && isDigit !== (carry === '1')) break
     const atEnd =
       (isLower && code === 122) ||
       (isUpper && code === 90) ||
@@ -583,37 +586,16 @@ export function nextval(current) {
       chars[i] = String.fromCodePoint(code + 1)
       return chars.join('')
     }
-    // Carry: wrap this char and continue to the next alphanumeric to the left.
     chars[i] = isLower ? 'a' : isUpper ? 'A' : '0'
-    // Find next alphanumeric to carry into.
-    let carried = false
-    for (let j = i - 1; j >= 0; j--) {
-      const c2 = chars[j].codePointAt(0)
-      const l2 = c2 >= 97 && c2 <= 122
-      const u2 = c2 >= 65 && c2 <= 90
-      const d2 = c2 >= 48 && c2 <= 57
-      if (!l2 && !u2 && !d2) continue
-      const end2 = (l2 && c2 === 122) || (u2 && c2 === 90) || (d2 && c2 === 57)
-      if (!end2) {
-        chars[j] = String.fromCodePoint(c2 + 1)
-        carried = true
-        break
-      }
-      chars[j] = l2 ? 'a' : u2 ? 'A' : '0'
-    }
-    if (!carried) {
-      // All alphanumeric characters wrapped — prepend carry character.
-      const carry = isLower ? 'a' : isUpper ? 'A' : '1'
-      return carry + chars.join('')
-    }
-    return chars.join('')
+    carry = isDigit ? '1' : chars[i]
+    carryIndex = i
   }
-  if (!hasAlnum) {
+  if (carry) {
+    chars.splice(carryIndex, 0, carry)
+  } else if (chars.length > 0) {
     // No alphanumeric chars: increment the rightmost character's code point.
     const last = chars.length - 1
-    const code = chars[last].codePointAt(0)
-    chars[last] = String.fromCodePoint(code + 1)
-    return chars.join('')
+    chars[last] = String.fromCodePoint(chars[last].codePointAt(0) + 1)
   }
-  return current
+  return chars.join('')
 }
