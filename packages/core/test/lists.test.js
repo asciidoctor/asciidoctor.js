@@ -6994,4 +6994,49 @@ listing block in list item 1
     assert.equal(list_items[2].lineno, 3)
     assert.equal(list_items[3].lineno, 4)
   })
+
+  test('should account for blank lines above description and attached blocks of list item in description list', async () => {
+    const input = `term:: description
+
+.. sublist
+
+[]
+term::
+
+description
+
+[]
+term::
+
+.. sublist
+
+[]
+term::
++
+description
+`
+    const doc = await documentFromString(input, { sourcemap: true })
+    const dlists = doc.findBy({ context: 'dlist' })
+    const olists = doc.findBy({ context: 'olist' })
+    assert.equal(dlists[0].lineno, 1)
+    assert.equal(dlists[0].getItems()[0][0][0].lineno, 1)
+    assert.equal(dlists[0].getItems()[0][1].lineno, 1)
+    assert.equal(olists[0].lineno, 3)
+    assert.equal(olists[0].getItems()[0].lineno, 3)
+
+    assert.equal(dlists[1].lineno, 6)
+    assert.equal(dlists[1].getItems()[0][0][0].lineno, 6)
+    assert.equal(dlists[1].getItems()[0][1].lineno, 8)
+
+    assert.equal(dlists[2].lineno, 11)
+    assert.equal(dlists[2].getItems()[0][0][0].lineno, 11)
+    assert.equal(dlists[2].getItems()[0][1].lineno, 13)
+    assert.equal(olists[1].lineno, 13)
+    assert.equal(olists[1].getItems()[0].lineno, 13)
+
+    assert.equal(dlists[3].lineno, 16)
+    assert.equal(dlists[3].getItems()[0][0][0].lineno, 16)
+    assert.equal(dlists[3].getItems()[0][1].lineno, 17)
+    assert.equal(dlists[3].getItems()[0][1].getBlocks()[0].lineno, 18)
+  })
 })
