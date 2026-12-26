@@ -604,9 +604,7 @@ class Cell extends AbstractBlock {
     }
     if (this._text.includes(Table.Cell.DOUBLE_LF)) {
       const parts = []
-      for (const rawPara of this.text.split(BlankLineRx)) {
-        const para = strip(rawPara)
-        if (!para) continue
+      for (const para of rubySplit(this.text, BlankLineRx)) {
         const cs = this.style
         parts.push(
           cs && cs !== 'header'
