@@ -315,6 +315,24 @@ three
       )
     })
 
+    test('should not trim the paragraphs of a table cell or drop an empty one', async () => {
+      const input = `[cols=2*]
+|===
+|a
+|pass:[]
+
+ b
+
+c
+|===`
+      const output = await convertStringToEmbedded(input)
+      assert.ok(
+        output.includes(
+          '<td class="tableblock halign-left valign-top"><p class="tableblock"></p>\n<p class="tableblock"> b</p>\n<p class="tableblock">c</p></td>'
+        )
+      )
+    })
+
     test('should preserve leading spaces but not leading newlines or trailing spaces in literal table cells', async () => {
       const input = `[cols=2*]
 |===
