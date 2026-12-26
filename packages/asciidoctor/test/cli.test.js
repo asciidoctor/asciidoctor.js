@@ -1,7 +1,14 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+} from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
@@ -106,6 +113,63 @@ describe('CLI smoke tests', () => {
       const result = cli(['-e', '-D', tmpDir, '-'], { input: 'content' })
       assert.equal(result.status, 0, result.stderr)
       assert.match(result.stdout, /<p>content<\/p>/)
+      assert.deepEqual(readdirSync(tmpDir), [])
+    } finally {
+      rmSync(tmpDir, { recursive: true })
+    }
+  })
+
+  test('should accept document from stdin and write to output file', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
+    try {
+      const outFile = join(tmpDir, 'sample-output.html')
+      const input = 'content\n\ndocname: {docname}\n\ndocfile: {docfile}\n\ndocdir: {docdir}\n\noutfile: {outfile}'
+      const result = cli(['-e', '-a', 'attribute-missing=drop', '-o', outFile, '-'], { input, cwd: tmpDir })
+      assert.equal(result.status, 0, result.stderr)
+      assert.equal(result.stdout, '')
+      const output = readFileSync(outFile, 'utf8')
+      assert.match(output, /<p>content<\/p>/)
+      assert.match(output, /<p>docname: <\/p>/)
+      assert.match(output, /<p>docfile: <\/p>/)
+      assert.match(output, /<p>docdir: .+<\/p>/)
+      assert.match(output, /<p>outfile: .*sample-output\.html<\/p>/)
+    } finally {
+      rmSync(tmpDir, { recursive: true })
+    }
+  })
+
+  test('should create the missing directories of the output file when reading from stdin', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
+    try {
+      const result = cli(['-e', '-o', 'a/b/out.html', '-'], { input: 'content', cwd: tmpDir })
+      assert.equal(result.status, 0, result.stderr)
+      assert.equal(result.stdout, '')
+      assert.match(readFileSync(join(tmpDir, 'a', 'b', 'out.html'), 'utf8'), /<p>content<\/p>/)
+    } finally {
+      rmSync(tmpDir, { recursive: true })
+    }
+  })
+
+  test('should resolve the output file from the destination directory when reading from stdin', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
+    try {
+      const result = cli(['-e', '-D', 'dest', '-o', 'out.html', '-'], { input: 'content', cwd: tmpDir })
+      assert.equal(result.status, 0, result.stderr)
+      assert.equal(result.stdout, '')
+      assert.match(readFileSync(join(tmpDir, 'dest', 'out.html'), 'utf8'), /<p>content<\/p>/)
+    } finally {
+      rmSync(tmpDir, { recursive: true })
+    }
+  })
+
+  test("should write stdin to stdout when the output file is '' or -", () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
+    try {
+      for (const outFile of ['', '-']) {
+        const result = cli(['-e', '-o', outFile, '-'], { input: 'content', cwd: tmpDir })
+        assert.equal(result.status, 0, result.stderr)
+        assert.match(result.stdout, /<p>content<\/p>/)
+      }
       assert.deepEqual(readdirSync(tmpDir), [])
     } finally {
       rmSync(tmpDir, { recursive: true })
@@ -248,9 +312,7 @@ v1.0.0
 
 docname: {docname}
 `
-      const inputFile = join(tmpDir, 'eve.adoc')
-      writeFileSync(inputFile, input)
-      const result = cli(['-b', 'manpage', '-o', outfile1, inputFile])
+      const result = cli(['-b', 'manpage', '-o', outfile1, '-'], { input })
       assert.equal(result.status, 0, result.stderr)
       const outfile1Contents = readFileSync(outfile1, 'utf8')
       assert.ok(outfile1Contents.includes('eve, islifeform, signoflife'))
