@@ -1803,6 +1803,82 @@ describe('Links', () => {
     )
   })
 
+  test('should resolve natural xref inside a block title', async () => {
+    const input =
+      '== First Section\n\n.See <<First Section>> and <<Last Section>>\n====\ncontent\n====\n\n== Last Section'
+    const output = await convertStringToEmbedded(input)
+    assertXpath(
+      output,
+      '//*[@class="title"]/a[@href="#_first_section"][text()="First Section"]',
+      1
+    )
+    assertXpath(
+      output,
+      '//*[@class="title"]/a[@href="#_last_section"][text()="Last Section"]',
+      1
+    )
+  })
+
+  test('should resolve natural xref to a titled block inside a block title', async () => {
+    const input =
+      '.See <<The *Big* Table>>\n----\ncontent\n----\n\n[#big]\n.The *Big* Table\n|===\n|content\n|==='
+    const output = await convertStringToEmbedded(input)
+    assert.ok(output.includes('See <a href="#big">The <strong>Big</strong>'))
+  })
+
+  test('should resolve natural xref to a preceding section inside a section title', async () => {
+    const input = '== First Section\n\n== See <<First Section>>'
+    const output = await convertStringToEmbedded(input)
+    assertXpath(
+      output,
+      '//h2[@id="_see_first_section"]/a[@href="#_first_section"][text()="First Section"]',
+      1
+    )
+  })
+
+  // NOTE this test intentionally differs from Asciidoctor (Ruby), which only resolves the
+  // first link. Ruby substitutes the title of s2 while it builds its reftext table, when the
+  // last section is not in the table yet, so that title is output as
+  // <a href="#Last Section">[Last Section]</a>. Both sections are resolved here, because
+  // the result should not depend on the order in which the titles are substituted.
+  test('should resolve natural xref to a later section inside the title of a section with ID', async () => {
+    const input =
+      '[#s1]\n== See <<Last Section>>\n\n[#s2]\n== Also see <<Last Section>>\n\n== Last Section'
+    const output = await convertStringToEmbedded(input)
+    assertXpath(
+      output,
+      '//h2/a[@href="#_last_section"][text()="Last Section"]',
+      2
+    )
+  })
+
+  test('should resolve natural xref to a preceding section inside a title in an AsciiDoc table cell', async () => {
+    const input =
+      '== First Section\n\n|===\na|\n.See <<First Section>>\n----\ncontent\n----\n|==='
+    const output = await convertStringToEmbedded(input)
+    assertXpath(
+      output,
+      '//td//*[@class="title"]/a[@href="#_first_section"][text()="First Section"]',
+      1
+    )
+  })
+
+  test('should not substitute a title that contains an xref while searching for the target of a natural xref', async () => {
+    const input =
+      '[#s1]\n== See <<last>>\n\n== First Section\n\n== See <<First Section>>\n\n[#last]\n== Last Section'
+    const output = await convertStringToEmbedded(input)
+    assertXpath(
+      output,
+      '//h2[@id="s1"]/a[@href="#last"][text()="Last Section"]',
+      1
+    )
+    assertXpath(
+      output,
+      '//h2/a[@href="#_first_section"][text()="First Section"]',
+      1
+    )
+  })
+
   test('should not match numeric character references while searching for fragment in xref target', async () => {
     const input = 'see <<Cub => Tiger>>\n\n== Cub => Tiger'
     const output = await convertStringToEmbedded(input)
