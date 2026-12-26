@@ -628,6 +628,24 @@ describe('Catalog', () => {
     )
   })
 
+  test('should drop the links of a footnote in the title of a block used as the text of a cross reference', async () => {
+    const output = await embed(
+      '[[ex]]\n.Ex footnote:[note]\n====\nx\n====\n\n* item <<ex>>\n\n.Title <<ex>>\n----\nx\n----\n\n|===\n|cell <<ex>>\n|==='
+    )
+    const xref = '<a href="#ex">Ex <sup class="footnote">[1]</sup></a>'
+    assert.ok(output.includes(`<p>item ${xref}</p>`))
+    assert.ok(output.includes(`<div class="title">Title ${xref}</div>`))
+    assert.ok(output.includes(`<p class="tableblock">cell ${xref}</p>`))
+    assert.equal(output.split('id="_footnoteref_1"').length - 1, 1)
+  })
+
+  test('should number a footnote in the title of a block with an empty id in document order', async () => {
+    const output = await embed(
+      'one footnote:[a]\n\n[id=]\n.Title footnote:[b]\n====\ntwo footnote:[c]\n===='
+    )
+    assert.deepEqual(footnoteMarks(output), ['1', '2', '3'])
+  })
+
   test('should not register a footnote when the title of a block or the text of a list item is read before the conversion', async () => {
     const doc = await parse(
       'one footnote:[a]\n\n.Title footnote:[b]\n* two footnote:[c]'

@@ -96,7 +96,9 @@ function reftextIndexFor(refs) {
 }
 
 const FOOTNOTE_PLACEHOLDER_MARK = '\x01\x01'
-const FOOTNOTE_PLACEHOLDER_RX = /\x01\x01fn:(\d+)\x01\x01/g
+const FOOTNOTE_PLACEHOLDER_RX = /\x01\x01fn:(\d+)(:plain)?\x01\x01/g
+// Matches the tags of the links in the output of a footnote macro.
+const FOOTNOTE_ANCHOR_RX = /<(?:a\b[^>]*|\/a)>/g
 // Stands for the number of the footnote in the pre-rendered output of a deferred macro.
 const FOOTNOTE_INDEX_PLACEHOLDER = '\x01\x01fi\x01\x01'
 
@@ -681,8 +683,11 @@ export class Document extends AbstractBlock {
     // substituted later, during the conversion -- so _footnotesDeferred replaces it with
     // a placeholder (see _resolveFootnotePlaceholdersIn).
     this._footnotesDeferred = true
-    await this._resolveAllTexts(this, true)
-    this._footnotesDeferred = false
+    try {
+      await this._resolveAllTexts(this, true)
+    } finally {
+      this._footnotesDeferred = false
+    }
     this._restoreAttributeSnapshot(attributesSnapshot)
     // Reset the footnote counter so that body-content footnotes (processed during
     // conversion) start numbering from 1, reproducing Ruby's "out of sequence" quirk:
@@ -807,10 +812,12 @@ export class Document extends AbstractBlock {
     if (typeof text !== 'string' || !text.includes(FOOTNOTE_PLACEHOLDER_MARK)) {
       return text
     }
-    return text.replace(FOOTNOTE_PLACEHOLDER_RX, (placeholder, seq) => {
+    return text.replace(FOOTNOTE_PLACEHOLDER_RX, (placeholder, seq, plain) => {
       const macro = this._deferredFootnotes[seq]
       if (!macro) return placeholder
-      if (macro.output != null) return macro.output
+      const unlink = (output) =>
+        plain ? output.replace(FOOTNOTE_ANCHOR_RX, '') : output
+      if (macro.output != null) return unlink(macro.output)
       const { id, text: footnoteText } = macro
       const footnote =
         id == null ? null : this.catalog.footnotes.find((f) => f.id === id)
@@ -828,7 +835,7 @@ export class Document extends AbstractBlock {
         this.logger.warn(`invalid footnote reference: ${id}`)
         output = macro.unresolved
       }
-      return (macro.output = output)
+      return unlink((macro.output = output))
     })
   }
 
@@ -846,15 +853,37 @@ export class Document extends AbstractBlock {
     if (typeof text !== 'string' || !text.includes(FOOTNOTE_PLACEHOLDER_MARK)) {
       return text
     }
-    return text.replace(FOOTNOTE_PLACEHOLDER_RX, (placeholder, seq) => {
+    return text.replace(FOOTNOTE_PLACEHOLDER_RX, (placeholder, seq, plain) => {
       const macro = this._deferredFootnotes[seq]
       if (!macro) return placeholder
-      if (macro.output != null) return macro.output
-      return (macro.definition ?? macro.reference).replaceAll(
-        FOOTNOTE_INDEX_PLACEHOLDER,
-        '1'
-      )
+      const output =
+        macro.output ??
+        (macro.definition ?? macro.reference).replaceAll(
+          FOOTNOTE_INDEX_PLACEHOLDER,
+          '1'
+        )
+      return plain ? output.replace(FOOTNOTE_ANCHOR_RX, '') : output
     })
+  }
+
+  /**
+   * @internal
+   * Mark the footnote placeholders found in `text` so that the links are dropped from the
+   * output of their macro. Used by a converter that drops the links from a text it reuses
+   * inside a link (e.g. the title of a block used as the text of a cross reference), since
+   * the links of a placeholder are not in the text yet.
+   * @param {string} text
+   * @returns {string}
+   */
+  _unlinkFootnotePlaceholdersIn(text) {
+    if (typeof text !== 'string' || !text.includes(FOOTNOTE_PLACEHOLDER_MARK)) {
+      return text
+    }
+    return text.replace(
+      FOOTNOTE_PLACEHOLDER_RX,
+      (_, seq) =>
+        `${FOOTNOTE_PLACEHOLDER_MARK}fn:${seq}:plain${FOOTNOTE_PLACEHOLDER_MARK}`
+    )
   }
 
   /**
@@ -1293,7 +1322,7 @@ export class Document extends AbstractBlock {
     try {
       // Substitute the titles deferred during parse, as Ruby does lazily on convert.
       for (const block of this._deferredTitleBlocks.splice(0)) {
-        await block.precomputeTitle()
+        await this._precomputeTitleOf(block)
       }
       if (this.safe < SafeMode.SERVER && Object.keys(opts).length > 0) {
         if (!opts.outfile) delete this.attributes.outfile
@@ -1937,6 +1966,26 @@ export class Document extends AbstractBlock {
 
   /**
    * @private
+   * @internal
+   * Substitute the title of a block ahead of the conversion. The title of a section is
+   * substituted while the document is parsed, like in Ruby, so its footnotes are numbered
+   * right away. The title of any other block is substituted when the converter reads it,
+   * so its footnotes are deferred.
+   * @param {AbstractBlock} block
+   */
+  async _precomputeTitleOf(block) {
+    if (!block.precomputeTitle) return
+    const deferred = this._footnotesDeferred
+    this._footnotesDeferred = block !== this && block.context !== 'section'
+    try {
+      await block.precomputeTitle()
+    } finally {
+      this._footnotesDeferred = deferred
+    }
+  }
+
+  /**
+   * @private
    * Walk the block tree and pre-compute all async text values.
    * Handles titles (AbstractBlock), list item text, table cell text, and reftexts.
    *
@@ -1967,16 +2016,7 @@ export class Document extends AbstractBlock {
     // distinguished by block.attributes.id === '' (the AttributeList parser preserves it).
     // The title is substituted at convert time instead (see convert()).
     if (block.attributes?.id !== '') {
-      // The title of a section is substituted while the document is parsed, like in Ruby,
-      // so its footnotes are numbered right away. The title of any other block is
-      // substituted when the converter reads it, so its footnotes are deferred.
-      const deferred = this._footnotesDeferred
-      this._footnotesDeferred = block !== this && block.context !== 'section'
-      try {
-        await block.precomputeTitle?.()
-      } finally {
-        this._footnotesDeferred = deferred
-      }
+      await this._precomputeTitleOf(block)
     } else if (block.precomputeTitle) {
       this._deferredTitleBlocks.push(block)
     }
