@@ -49,6 +49,7 @@ Bug Fixes::
 * Output the number of a footnote when a footnote defined in a list item or a table cell is reused in another one (e.g. `+* one footnote:fn1[text]+` followed by `+* two footnote:fn1[]+`). The second reference was output as an internal placeholder that contains control characters, in the text and in the `href` of the link
 * Keep the text of a cell in a CSV table when its opening quote is not closed (e.g. `"a b`), like Asciidoctor does. The cell was empty and an error was logged. The cell is now only empty when it contains nothing but a quote
 * Keep the leading spaces of each paragraph in a table cell that contains several paragraphs, and keep a paragraph that is empty once the substitutions are applied, like Asciidoctor does. Each paragraph was trimmed and an empty paragraph was dropped
+* Detect an unclosed quote in a CSV table like Asciidoctor does, by looking at the start and the end of the cell instead of scanning it character by character. A cell with text after its closing quote (e.g. `"a"b`) stays open and continues on the next line, and a cell that only contains an odd number of quotes (e.g. `"""`) is closed
 
 == v4.4.0 (2026-12-06)
 

@@ -808,22 +808,16 @@ Table.ParserContext = class ParserContext {
   }
 
   bufferHasUnclosedQuotes(append = null, q = '"') {
-    const record = strip(append ? this.buffer + append : this.buffer)
+    let record = strip(append ? this.buffer + append : this.buffer)
+    if (record === q) return true
     if (!record.startsWith(q)) return false
-    // Walk the quoted field character by character (RFC 4180)
-    let i = 1 // skip the opening quote
-    while (i < record.length) {
-      if (record[i] === q) {
-        if (i + 1 < record.length && record[i + 1] === q) {
-          i += 2 // escaped quote ""
-        } else {
-          return false // closing quote found → field is closed
-        }
-      } else {
-        i++
-      }
+    const qq = q + q
+    const trailingQuote = record.endsWith(q)
+    if ((trailingQuote && record.endsWith(qq)) || record.startsWith(qq)) {
+      record = record.replaceAll(qq, '')
+      return record.startsWith(q) && !record.endsWith(q)
     }
-    return true // closing quote never found
+    return !trailingQuote
   }
 
   takeCellspec() {

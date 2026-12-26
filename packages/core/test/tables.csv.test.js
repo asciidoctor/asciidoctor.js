@@ -76,6 +76,35 @@ g
       })
     })
 
+    test('should keep cell open if text follows the closing quote', async () => {
+      const input = `,===
+a,b
+c,"d"e
+f,g
+,===`
+      await usingMemoryLogger(async (logger) => {
+        const output = await convertStringToEmbedded(input)
+        assertCss(output, 'table td', 4)
+        assertXpath(output, `/table/tbody/tr[2]/td[2]/p[text()='"d"e\nf,g']`, 1)
+        assert.equal(logger.messages.length, 0)
+      })
+    })
+
+    test('should close cell that only contains an odd number of quotes', async () => {
+      const input = `,===
+a,b
+""",c
+d,e
+,===`
+      await usingMemoryLogger(async (logger) => {
+        const output = await convertStringToEmbedded(input)
+        assertCss(output, 'table td', 6)
+        assertXpath(output, `/table/tbody/tr[2]/td[1]/p[text()='"']`, 1)
+        assertXpath(output, '/table/tbody/tr[3]/td[2]/p[text()="e"]', 1)
+        assert.equal(logger.messages.length, 0)
+      })
+    })
+
     test('should preserve newlines in quoted CSV values', async () => {
       const input = `[cols="1,1,1l"]
 ,===
