@@ -3,6 +3,7 @@
 //         mixed records, quotes on own lines, csv/tsv shorthand, separator, AsciiDoc cell
 
 import { test, describe } from 'node:test'
+import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 
@@ -54,6 +55,24 @@ c,"
           'ERROR',
           '<stdin>: line 3: unclosed quote in CSV data; setting cell to empty'
         )
+      })
+    })
+
+    test('should preserve text of cell with unclosed quote', async () => {
+      const input = `,===
+a,b
+c,"d ""e"" f
+g
+,===`
+      await usingMemoryLogger(async (logger) => {
+        const output = await convertStringToEmbedded(input)
+        assertCss(output, 'table td', 4)
+        assertXpath(
+          output,
+          `/table/tbody/tr[2]/td[2]/p[text()='"d "e" f\ng']`,
+          1
+        )
+        assert.equal(logger.messages.length, 0)
       })
     })
 

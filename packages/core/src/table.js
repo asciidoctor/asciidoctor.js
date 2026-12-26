@@ -809,19 +809,6 @@ Table.ParserContext = class ParserContext {
     this.buffer = `${this.buffer}${pre.slice(0, -1)}${this.delimiter}`
   }
 
-  bufferHasUnclosedQuotesInText(text, q = '"') {
-    let record = strip(text)
-    if (record === q) return true
-    if (!record.startsWith(q)) return false
-    const qq = q + q
-    const trailingQuote = record.endsWith(q)
-    if ((trailingQuote && record.endsWith(qq)) || record.startsWith(qq)) {
-      record = squeezeChar(record, q)
-      return record.startsWith(q) && !record.endsWith(q)
-    }
-    return !trailingQuote
-  }
-
   bufferHasUnclosedQuotes(append = null, q = '"') {
     const record = strip(append ? this.buffer + append : this.buffer)
     if (!record.startsWith(q)) return false
@@ -897,12 +884,8 @@ Table.ParserContext = class ParserContext {
       repeat = 1
       if (this.format === 'csv' && cellText && cellText.includes('"')) {
         const q = '"'
-        if (cellText.startsWith(q)) {
-          if (
-            cellText.length > 1 &&
-            cellText.endsWith(q) &&
-            !this.bufferHasUnclosedQuotesInText(cellText, q)
-          ) {
+        if (cellText.startsWith(q) && cellText.endsWith(q)) {
+          if (cellText.length > 1) {
             const inner = cellText.slice(1, cellText.length - 1)
             cellText = squeezeChar(strip(inner), q)
           } else {
@@ -917,7 +900,7 @@ Table.ParserContext = class ParserContext {
             cellText = ''
           }
         } else {
-          cellText = squeezeChar(cellText, '"')
+          cellText = squeezeChar(cellText, q)
         }
       }
     }
