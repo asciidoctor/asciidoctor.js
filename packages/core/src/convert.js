@@ -40,6 +40,10 @@ import { Stylesheets } from './stylesheets.js'
  * If `to_file` is false, the converted String is returned.
  * If `to_file` is `'/dev/null'`, the document is loaded but neither converted nor written.
  *
+ * If `to_dir` is specified and the name of the output file must be derived, the `docname`
+ * attribute must be set once the document is loaded. Otherwise, a TypeError is thrown.
+ * An explicitly empty `docname` is allowed.
+ *
  * @param {string|string[]|object} input - the AsciiDoc source (String, Array, Readable, or
  *   file-like object with a `.path` property)
  * @param {object} [options={}] - a plain Object of options (mirrors Ruby API):
@@ -151,10 +155,13 @@ export async function convert(input, options = {}) {
         // reestablish outdir as the final target directory (in case to_file had directory segments)
         outdir = nodePath.dirname(outfile)
       } else {
-        outfile = nodePath.join(
-          outdir,
-          `${doc.attributes.docname ?? ''}${doc.outfilesuffix ?? ''}`
-        )
+        const docname = doc.attributes.docname
+        if (docname == null) {
+          throw new TypeError(
+            'specify the :to_file option or docname attribute when using :to_dir'
+          )
+        }
+        outfile = nodePath.join(outdir, `${docname}${doc.outfilesuffix ?? ''}`)
       }
     } else if (toFile) {
       outfile = doc.normalizeSystemPath(toFile, workingDir, jail, {

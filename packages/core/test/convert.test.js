@@ -113,10 +113,28 @@ describe('convert() writing to file', () => {
     })
   })
 
-  test('to_dir alone writes file named from outfilesuffix if docname is not set', async () => {
+  test('should require a docname when to_dir is specified without an output filename', async () => {
     await withTmpDir(async (dir) => {
-      await convert('Hello', { safe: 'unsafe', to_dir: dir })
-      assert.deepEqual(await readdir(dir), ['.html'])
+      const outDir = join(dir, 'out')
+      await assert.rejects(
+        convert('content', { to_dir: outDir, mkdirs: true, safe: 'unsafe' }),
+        {
+          name: 'TypeError',
+          message:
+            'specify the :to_file option or docname attribute when using :to_dir',
+        }
+      )
+      assert.deepEqual(await readdir(dir), [])
+    })
+  })
+
+  test('should use docname set in document header when to_dir is specified', async () => {
+    await withTmpDir(async (dir) => {
+      await convert('= Guide\n:docname: article\n\ncontent', {
+        to_dir: dir,
+        safe: 'unsafe',
+      })
+      assert.ok((await readdir(dir)).includes('article.html'))
     })
   })
 

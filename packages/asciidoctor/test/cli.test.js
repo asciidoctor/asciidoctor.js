@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
@@ -98,6 +98,18 @@ describe('CLI smoke tests', () => {
     assert.equal(result.status, 0)
     assert.match(result.stdout, /<h1>Hello World<\/h1>/)
     assert.match(result.stdout, /<p>A paragraph\.<\/p>/)
+  })
+
+  test('should write stdin to stdout when -D is specified without -o', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
+    try {
+      const result = cli(['-e', '-D', tmpDir, '-'], { input: 'content' })
+      assert.equal(result.status, 0, result.stderr)
+      assert.match(result.stdout, /<p>content<\/p>/)
+      assert.deepEqual(readdirSync(tmpDir), [])
+    } finally {
+      rmSync(tmpDir, { recursive: true })
+    }
   })
 
   test('--embedded converts without document structure', () => {
