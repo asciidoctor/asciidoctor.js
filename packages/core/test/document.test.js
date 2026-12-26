@@ -252,6 +252,20 @@ describe('Structure', () => {
     assert.ok((await doc.convert()).includes("<p>'quoted string'</p>"))
   })
 
+  test('should enable compat mode immediately when compat-mode attribute is implied', async () => {
+    const input =
+      "Document Title\n==============\n:name: pass:n['italic']\n\n{name}"
+    const doc = await load(input)
+    assert.ok((await doc.convert()).includes('<p><em>italic</em></p>'))
+  })
+
+  test('should enable compat mode immediately when compat-mode attribute is set', async () => {
+    const input =
+      "= Document Title\n:compat-mode:\n:name: pass:n['italic']\n\n{name}"
+    const doc = await load(input)
+    assert.ok((await doc.convert()).includes('<p><em>italic</em></p>'))
+  })
+
   test('enables compat mode if set to an empty value or soft set from API', async () => {
     for (const val of ['', '@']) {
       const doc = await load('content', { attributes: { 'compat-mode': val } })
