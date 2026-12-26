@@ -211,6 +211,37 @@ describe('CLI smoke tests', () => {
     }
   })
 
+  test('writes the alternate man pages next to the main man page', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
+    try {
+      const outfile1 = join(tmpDir, 'eve.1')
+      const outfile2 = join(tmpDir, 'islifeform.1')
+      const input = `= eve(1)
+Andrew Stanton
+v1.0.0
+:doctype: manpage
+:manmanual: EVE
+:mansource: EVE
+
+== NAME
+
+eve, islifeform - analyzes an image to determine if it's a picture of a life form
+
+== SYNOPSIS
+
+*eve* ['OPTION']... 'FILE'...
+`
+      const inputFile = join(tmpDir, 'eve.adoc')
+      writeFileSync(inputFile, input)
+      const result = cli(['-b', 'manpage', '-o', outfile1, inputFile])
+      assert.equal(result.status, 0, result.stderr)
+      assert.ok(existsSync(outfile1))
+      assert.equal(readFileSync(outfile2, 'utf8').trimEnd(), '.so eve.1')
+    } finally {
+      rmSync(tmpDir, { recursive: true })
+    }
+  })
+
   test('backend set in the document header is used if not set on the command line', () => {
     const result = cli(['-'], { input: '= Hello\n:backend: docbook5\n\nA paragraph.' })
     assert.equal(result.status, 0, result.stderr)
