@@ -1461,6 +1461,23 @@ describe('Substitutions', () => {
       }
     })
 
+    test('text formatting on index term is preserved in DocBook output', async () => {
+      const inputs = [
+        'The ((_tiger_)) (Panthera tigris) is the largest cat species.',
+        'The indexterm2:[_tiger_] (Panthera tigris) is the largest cat species.',
+        'The (((_tiger_)))_tiger_ (Panthera tigris) is the largest cat species.',
+        'The indexterm:[_tiger_]_tiger_ (Panthera tigris) is the largest cat species.',
+      ]
+      const expected =
+        '<simpara>The <indexterm>\n<primary><emphasis>tiger</emphasis></primary>\n</indexterm><emphasis>tiger</emphasis> (Panthera tigris) is the largest cat species.</simpara>'
+      for (const input of inputs) {
+        const output = await convertStringToEmbedded(input, {
+          backend: 'docbook',
+        })
+        assert.equal(output, expected)
+      }
+    })
+
     test('registers multiple index term macros', async () => {
       const sentence = 'The tiger (Panthera tigris) is the largest cat species.'
       const macros = '(((Tigers)))\n(((Animals,Cats)))'
