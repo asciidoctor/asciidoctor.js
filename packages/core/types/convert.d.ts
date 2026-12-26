@@ -10,6 +10,10 @@
  * If `to_file` is false, the converted String is returned.
  * If `to_file` is `'/dev/null'`, the document is loaded but neither converted nor written.
  *
+ * If `to_dir` is specified and the name of the output file must be derived, the `docname`
+ * attribute must be set once the document is loaded. Otherwise, a TypeError is thrown.
+ * An explicitly empty `docname` is allowed.
+ *
  * @param {string|string[]|object} input - the AsciiDoc source (String, Array, Readable, or
  *   file-like object with a `.path` property)
  * @param {object} [options={}] - a plain Object of options (mirrors Ruby API):
