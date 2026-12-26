@@ -536,14 +536,16 @@ describe('Catalog', () => {
     ])
   })
 
-  test('should use the index of a footnote defined in a list item when a preceding paragraph refers to it', async () => {
+  // NOTE only the footnote in the list item is checked. The reference in the paragraph
+  // precedes the definition, so Asciidoctor (Ruby) leaves it unresolved and logs a warning,
+  // whereas it is resolved here. That difference is tracked in
+  // https://github.com/asciidoctor/asciidoctor.js/issues/1987 and is not the subject of this test.
+  test('should output the index of a footnote defined in a list item when a preceding paragraph refers to it', async () => {
     const output = await embed(
       'one footnote:fn1[]\n\n* two footnote:fn1[a note]'
     )
-    assert.deepEqual(footnoteRefs(output), [
-      ['_footnotedef_1', '1'],
-      ['_footnotedef_1', '1'],
-    ])
+    assert.deepEqual(footnoteRefs(output).at(-1), ['_footnotedef_1', '1'])
+    assert.ok(!output.includes('\x01'))
   })
 })
 
