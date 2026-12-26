@@ -2573,6 +2573,20 @@ describe('PreprocessorReader', () => {
       assert.equal(lines.join('\n'), '')
     })
 
+    test('ifeval comparing double-quoted attribute to single quoted string includes content', async () => {
+      const input =
+        'ifeval::["{gem}" == \'asciidoctor\']\nAsciidoctor it is!\nendif::[]'
+      const doc = await load(input, {
+        safe: 'secure',
+        parse: false,
+        attributes: { gem: 'asciidoctor' },
+      })
+      const reader = doc.reader
+      const lines = []
+      while (await reader.hasMoreLines()) lines.push(await reader.readLine())
+      assert.equal(lines.join('\n'), 'Asciidoctor it is!')
+    })
+
     test('ifeval comparing attribute to lower version number includes content', async () => {
       const input =
         "ifeval::['{asciidoctor-version}' >= '0.1.0']\nThat version will do!\nendif::[]"
