@@ -476,9 +476,9 @@ class Cell extends AbstractBlock {
    * Factory — create and fully initialize a Cell asynchronously.
    * For AsciiDoc cells, parses the nested document.
    *
-   * NOTE: _innerContent is NOT pre-computed here. Document.convert() will call
-   * _convertAsciiDocCells() after parse completes (so callouts are rewound and
-   * all cross-references from the parent document are already registered).
+   * NOTE: _innerContent is NOT pre-computed here. The nested document is converted by
+   * {@link content}, after parse completes (so callouts are rewound and all
+   * cross-references from the parent document are already registered).
    * @param {Table.Column} column
    * @param {string} cellText
    * @param {Object} [attributes={}]
@@ -561,13 +561,7 @@ class Cell extends AbstractBlock {
    */
   get text() {
     if (this._convertedText == null) return this._text ?? null
-    if (this.document._converting) {
-      this._convertedText = this.document._resolveFootnotePlaceholdersIn(
-        this._convertedText
-      )
-      return this._convertedText
-    }
-    return this.document._previewFootnotePlaceholdersIn(this._convertedText)
+    return this.document._footnotesIn(this._convertedText)
   }
 
   /**
@@ -595,11 +589,16 @@ class Cell extends AbstractBlock {
 
   /**
    * Get the content — converted body data.
-   * For AsciiDoc cells, returns the pre-computed content (set by Document.convert()).
+   * For AsciiDoc cells, converts the nested document the first time it is called.
    * @returns {Promise<string|string[]>}
    */
   async content() {
     if (this.style === 'asciidoc') {
+      // The nested document is converted when the converter reaches this cell, like in
+      // Ruby, so that its footnotes are numbered in document order.
+      if (this._innerContent == null && this._innerDocument) {
+        this._innerContent = await this._innerDocument.convert()
+      }
       return this._innerContent ?? ''
     }
     if (this._text.includes(Table.Cell.DOUBLE_LF)) {

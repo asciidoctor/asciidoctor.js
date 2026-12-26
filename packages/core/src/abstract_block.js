@@ -120,7 +120,11 @@ export class AbstractBlock extends AbstractNode {
    * @returns {string|null} the converted String title, or null if the source title is falsy.
    */
   get title() {
-    if (this.#convertedTitle != null) return this.#convertedTitle
+    if (this.#convertedTitle != null) {
+      // A footnote macro in the title of a block is replaced by a placeholder until the
+      // conversion reads the title; see Document#_resolveFootnotePlaceholdersIn.
+      return this.document._footnotesIn(this.#convertedTitle)
+    }
     if (this.#title == null) return null
     // Pre-computation hasn't run (title set after parse, or parse not yet done).
     // Apply the synchronous header subs (specialcharacters + attributes) as a best-effort.

@@ -1316,17 +1316,42 @@ export const Substitutors = {
             content = p3
           }
 
+          if (doc._footnotesDeferred) {
+            // This text is substituted ahead of the conversion, so whether the id is
+            // already defined and which number the footnote gets are not known yet.
+            if (id == null && content == null) return match
+            const text =
+              content == null
+                ? null
+                : await this.restorePassthroughs(
+                    this.normalizeText(content, true, true)
+                  )
+            return doc._deferFootnote({
+              id,
+              text,
+              definition: (index) =>
+                new Inline(this, 'footnote', text, {
+                  attributes: { index },
+                  id,
+                  target: null,
+                  type: id == null ? null : 'ref',
+                }).convert(),
+              // NOTE the text of the footnote that is referenced is not known yet
+              reference: (index) =>
+                new Inline(this, 'footnote', index == null ? id : text, {
+                  attributes: index == null ? {} : { index },
+                  id: null,
+                  target: id,
+                  type: 'xref',
+                }).convert(),
+            })
+          }
+
           let index
           if (id != null) {
             const footnote = doc.catalog.footnotes.find((f) => f.id === id)
             if (footnote) {
-              // Reuse the footnote's index as-is while deferred (it may itself still be a
-              // placeholder registered by a preceding list item / table cell / dlist term);
-              // otherwise resolve it now, in case this is a forward reference to a footnote
-              // that was registered eagerly but not yet reached in real document order.
-              index = doc._footnotesDeferred
-                ? footnote.index
-                : doc._resolveFootnoteIndex(footnote)
+              index = footnote.index
               content = footnote.text
               type = 'xref'
               target = id
@@ -1335,9 +1360,7 @@ export const Substitutors = {
               content = await this.restorePassthroughs(
                 this.normalizeText(content, true, true)
               )
-              index = doc._footnotesDeferred
-                ? doc._deferFootnoteIndex()
-                : doc.counter('footnote-number')
+              index = doc.counter('footnote-number')
               doc.register('footnotes', new Footnote(index, id, content))
               type = 'ref'
               target = null
@@ -1352,9 +1375,7 @@ export const Substitutors = {
             content = await this.restorePassthroughs(
               this.normalizeText(content, true, true)
             )
-            index = doc._footnotesDeferred
-              ? doc._deferFootnoteIndex()
-              : doc.counter('footnote-number')
+            index = doc.counter('footnote-number')
             doc.register('footnotes', new Footnote(index, id, content))
             type = null
             target = null

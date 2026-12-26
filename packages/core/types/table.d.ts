@@ -60,9 +60,9 @@ declare class Cell extends AbstractBlock<string | string[]> {
      * Factory — create and fully initialize a Cell asynchronously.
      * For AsciiDoc cells, parses the nested document.
      *
-     * NOTE: _innerContent is NOT pre-computed here. Document.convert() will call
-     * _convertAsciiDocCells() after parse completes (so callouts are rewound and
-     * all cross-references from the parent document are already registered).
+     * NOTE: _innerContent is NOT pre-computed here. The nested document is converted by
+     * {@link content}, after parse completes (so callouts are rewound and all
+     * cross-references from the parent document are already registered).
      * @param {Table.Column} column
      * @param {string} cellText
      * @param {Object} [attributes={}]
@@ -170,6 +170,7 @@ declare class Cell extends AbstractBlock<string | string[]> {
      * @returns {Promise<void>}
      */
     precomputeText(): Promise<void>;
+    _innerContent: any;
     lines(): string[];
     source(): any;
     get innerDocument(): any;
