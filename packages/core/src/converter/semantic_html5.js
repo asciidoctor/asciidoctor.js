@@ -1307,9 +1307,11 @@ ${img}
                 )
                 resolvingSet.delete(refid)
                 if (resolved) {
-                  text = resolved.includes('<')
-                    ? this._dropAnchors(resolved)
-                    : resolved
+                  text = node.document._unlinkFootnotePlaceholdersIn(
+                    resolved.includes('<')
+                      ? this._dropAnchors(resolved)
+                      : resolved
+                  )
                 } else {
                   text = top ? '[^top]' : `[${refid}]`
                 }

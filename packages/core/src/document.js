@@ -73,14 +73,14 @@ export class ImageReference {
 import { Footnote } from './footnote.js'
 export { Footnote }
 
-// List item / table cell / dlist text is substituted eagerly, ahead of normal body
-// conversion (see the Pass 2 comment in Document#parse), so a footnote macro found there
-// cannot yet know its real, document-order index -- an ordinary block elsewhere might
-// precede it but is only substituted later, during real conversion. Such a footnote is
-// given this placeholder as its index instead; the placeholder is baked into the
-// pre-computed HTML exactly where a real number would go, and is patched to the real
-// number (see Document#_resolveFootnotePlaceholdersIn) the first time real, document-order
-// conversion reaches that block.
+// The text of a list item, a description list term or a table cell and the title of a block
+// are substituted eagerly, ahead of the conversion (see the passes in Document#parse), whereas
+// Asciidoctor (Ruby) substitutes them lazily, when the converter reads them. A footnote
+// macro found there cannot know yet whether its id is already defined nor which number it
+// gets, because both depend on what precedes it in document order, and an ordinary block
+// is only substituted during the conversion. Such a macro is replaced by this placeholder,
+// which stands for its whole output. The placeholder is resolved (see
+// Document#_resolveFootnotePlaceholdersIn) when the conversion reads the text.
 // Reftext→id index shared by a root document and all of its nested documents (they
 // share the same catalog.refs object, which is the key). `ids` lists the ref ids in
 // registration order, `done` is the number of ids already indexed into `map`.
@@ -96,7 +96,11 @@ function reftextIndexFor(refs) {
 }
 
 const FOOTNOTE_PLACEHOLDER_MARK = '\x01\x01'
-const FOOTNOTE_PLACEHOLDER_RX = /\x01\x01fn:\d+\x01\x01/g
+const FOOTNOTE_PLACEHOLDER_RX = /\x01\x01fn:(\d+)(:plain)?\x01\x01/g
+// Matches the tags of the links in the output of a footnote macro.
+const FOOTNOTE_ANCHOR_RX = /<(?:a\b[^>]*|\/a)>/g
+// Stands for the number of the footnote in the pre-rendered output of a deferred macro.
+const FOOTNOTE_INDEX_PLACEHOLDER = '\x01\x01fi\x01\x01'
 
 import {
   AttributeEntry,
@@ -226,20 +230,16 @@ export class Document extends AbstractBlock {
   _attributesModified
   /** @internal */
   _counters
-  /** @internal Set while eagerly pre-computing list item / table cell / dlist text during
-   * parse() (see the Pass 2 comment in {@link parse}), so footnotes registered there defer
-   * real index assignment. */
+  /** @internal Set while a text is substituted ahead of the conversion during parse() (see
+   * the passes in {@link parse}), so that a footnote macro found there is replaced by a
+   * placeholder instead of being resolved and numbered. */
   _footnotesDeferred = false
-  /** @internal Monotonic id source for footnote index placeholders; see
-   * {@link _deferFootnoteIndex}. */
-  _footnotePlaceholderSeq = 0
-  /** @internal Real index of each deferred footnote, by placeholder. The placeholder is
-   * replaced on the footnote itself once it is resolved, but the text of other references
-   * to the same footnote may still contain it; see {@link _resolveFootnotePlaceholdersIn}. */
-  _resolvedFootnoteIndexes = new Map()
+  /** @internal The deferred footnote macros, by placeholder number; see
+   * {@link _deferFootnote}. */
+  _deferredFootnotes = []
   /** @internal Set for the duration of {@link convert}, so that ListItem#text and
    * Table.Cell#text know whether they're being read during real, document-order
-   * conversion (safe to resolve a pending footnote index placeholder) or from elsewhere --
+   * conversion (safe to resolve a pending footnote placeholder) or from elsewhere --
    * an extension, application code inspecting the parsed tree, multiple reads of the same
    * node, etc. -- where resolving could fix the wrong number (see
    * {@link _resolveFootnotePlaceholdersIn} and {@link _previewFootnotePlaceholdersIn}). */
@@ -678,21 +678,21 @@ export class Document extends AbstractBlock {
     // Build the reftext→id lookup map so that resolveId() is synchronous.
     await this._buildReftextsMap()
     // Pass 2: list item / table cell / dlist text, now that natural cross-references
-    // can be resolved against the reftext→id map. Footnotes found during this pass cannot
-    // yet know their real, document-order index -- an ordinary block elsewhere may precede
-    // them but is only substituted later, during real conversion -- so _footnotesDeferred
-    // makes them register with a placeholder (resolved once real, document-order
-    // conversion reaches the block; see _resolveFootnotePlaceholdersIn) instead of
-    // consuming the real counter.
+    // can be resolved against the reftext→id map. A footnote macro found during this pass
+    // cannot be resolved nor numbered yet -- an ordinary block that precedes it is only
+    // substituted later, during the conversion -- so _footnotesDeferred replaces it with
+    // a placeholder (see _resolveFootnotePlaceholdersIn).
     this._footnotesDeferred = true
-    await this._resolveAllTexts(this, true)
-    this._footnotesDeferred = false
+    try {
+      await this._resolveAllTexts(this, true)
+    } finally {
+      this._footnotesDeferred = false
+    }
     this._restoreAttributeSnapshot(attributesSnapshot)
     // Reset the footnote counter so that body-content footnotes (processed during
     // conversion) start numbering from 1, reproducing Ruby's "out of sequence" quirk:
     // title footnotes are numbered during parsing via apply_title_subs, then the
-    // counter restarts for body content. Pass 2 no longer advances this counter itself
-    // (see above), so nothing needs to be carried forward.
+    // counter restarts for body content.
     delete this.attributes['footnote-number']
     delete this._counters['footnote-number']
 
@@ -762,43 +762,49 @@ export class Document extends AbstractBlock {
 
   /**
    * @internal
-   * Reserve a footnote index placeholder while {@link _footnotesDeferred} is set. See the
-   * comment above {@link FOOTNOTE_PLACEHOLDER_MARK} for why this is needed.
-   * @returns {string}
+   * Register a footnote macro found while {@link _footnotesDeferred} is set and return the
+   * placeholder that stands for its output. See the comment above
+   * {@link FOOTNOTE_PLACEHOLDER_MARK} for why this is needed.
+   *
+   * The macro is rendered ahead of time, since the conversion is asynchronous and the
+   * placeholder is resolved synchronously. Which rendering is used is only known once
+   * the placeholder is resolved.
+   * @param {Object} macro
+   * @param {string|null} macro.id - The id of the footnote, if any.
+   * @param {string|null} macro.text - The text of the footnote, if the macro defines one.
+   * @param {function(string): Promise<string>} macro.definition - Renders the macro as the
+   * definition of a footnote that has the given index.
+   * @param {function(string|null): Promise<string>} macro.reference - Renders the macro as
+   * a reference to a footnote that has the given index, or as an unresolved reference if
+   * the index is null.
+   * @returns {Promise<string>}
    */
-  _deferFootnoteIndex() {
-    return `${FOOTNOTE_PLACEHOLDER_MARK}fn:${this._footnotePlaceholderSeq++}${FOOTNOTE_PLACEHOLDER_MARK}`
+  async _deferFootnote({ id, text, definition, reference }) {
+    const index = FOOTNOTE_INDEX_PLACEHOLDER
+    this._deferredFootnotes.push({
+      id,
+      text,
+      definition: text == null ? null : await definition(index),
+      reference: id == null ? null : await reference(index),
+      unresolved: id == null || text != null ? null : await reference(null),
+      output: null,
+    })
+    return `${FOOTNOTE_PLACEHOLDER_MARK}fn:${this._deferredFootnotes.length - 1}${FOOTNOTE_PLACEHOLDER_MARK}`
   }
 
   /**
    * @internal
-   * Resolve a footnote's real, document-order index the first time it's reached during
-   * real conversion, consuming the next 'footnote-number' counter value. A no-op (returns
-   * the existing value) if already resolved.
-   * @param {Footnote} footnote
-   * @returns {number}
-   */
-  _resolveFootnoteIndex(footnote) {
-    if (typeof footnote.index !== 'number') {
-      const placeholder = footnote.index
-      footnote.index = this.counter('footnote-number')
-      this._resolvedFootnoteIndexes.set(placeholder, footnote.index)
-    }
-    return footnote.index
-  }
-
-  /**
-   * @internal
-   * Patch every footnote index placeholder found in `text` — inserted while
-   * {@link _footnotesDeferred} was set — with the corresponding footnote's real index,
-   * resolving it via {@link _resolveFootnoteIndex} the first time this is called for that
-   * footnote. This mutates shared footnote state (it consumes the real counter), so ListItem
-   * and Table.Cell's `text` / `getText()` accessors only call it while {@link _converting}
-   * is set — i.e. while real, document-order conversion (`Document#convert`) is actually
-   * running — falling back to the non-mutating {@link _previewFootnotePlaceholdersIn}
-   * otherwise, since arbitrary code (e.g. an extension, or just application code inspecting
-   * the parsed tree) may read a list item's or table cell's text before real conversion, and
-   * in any order.
+   * Replace every footnote placeholder found in `text` with the output of its macro,
+   * resolved against the footnotes registered so far, like Asciidoctor (Ruby) does when
+   * the converter reads the text. A macro whose id is already registered becomes a
+   * reference to that footnote. Otherwise, a macro that has a text registers a new footnote
+   * and gets the next number, and a macro that has no text is an unresolved reference.
+   *
+   * This registers footnotes and consumes the footnote counter, so the `text` and `title`
+   * accessors only call it while {@link _converting} is set, that is while the document
+   * is converted in document order. They fall back to the non-mutating
+   * {@link _previewFootnotePlaceholdersIn} otherwise, since an extension or application
+   * code may read them before the conversion, and in any order.
    * @param {string} text
    * @returns {string}
    */
@@ -806,30 +812,40 @@ export class Document extends AbstractBlock {
     if (typeof text !== 'string' || !text.includes(FOOTNOTE_PLACEHOLDER_MARK)) {
       return text
     }
-    return text.replace(FOOTNOTE_PLACEHOLDER_RX, (placeholder) => {
-      // Another reference to the same footnote may have resolved it already, in this text,
-      // in another list item or table cell, or in an ordinary block.
-      const index = this._resolvedFootnoteIndexes.get(placeholder)
-      if (index != null) return String(index)
-      const footnote = this.catalog.footnotes.find(
-        (f) => f.index === placeholder
-      )
-      return footnote
-        ? String(this._resolveFootnoteIndex(footnote))
-        : placeholder
+    return text.replace(FOOTNOTE_PLACEHOLDER_RX, (placeholder, seq, plain) => {
+      const macro = this._deferredFootnotes[seq]
+      if (!macro) return placeholder
+      const unlink = (output) =>
+        plain ? output.replace(FOOTNOTE_ANCHOR_RX, '') : output
+      if (macro.output != null) return unlink(macro.output)
+      const { id, text: footnoteText } = macro
+      const footnote =
+        id == null ? null : this.catalog.footnotes.find((f) => f.id === id)
+      let output
+      if (footnote) {
+        output = macro.reference.replaceAll(
+          FOOTNOTE_INDEX_PLACEHOLDER,
+          footnote.index
+        )
+      } else if (footnoteText != null) {
+        const index = this.counter('footnote-number')
+        this.register('footnotes', new Footnote(index, id, footnoteText))
+        output = macro.definition.replaceAll(FOOTNOTE_INDEX_PLACEHOLDER, index)
+      } else {
+        this.logger.warn(`invalid footnote reference: ${id}`)
+        output = macro.unresolved
+      }
+      return unlink((macro.output = output))
     })
   }
 
   /**
    * @internal
-   * Non-mutating preview of `text` with any pending footnote index placeholders replaced by
-   * a fixed `1`, instead of the real, document-order number. Used by the public
-   * `text` / `getText()` accessors on ListItem and Table.Cell so that reading them before
-   * real conversion never consumes the real footnote counter or fixes a document-order
-   * index prematurely — doing so from an arbitrary (and possibly out-of-order) read would
-   * reproduce the numbering bug this placeholder scheme exists to avoid. The real index is
-   * only ever assigned via {@link _resolveFootnotePlaceholdersIn}, called internally by the
-   * converters at actual, document-order conversion time.
+   * Non-mutating preview of `text`, where each footnote placeholder is replaced with the
+   * output of its macro numbered `1`, instead of its number in document order. Used by the
+   * `text` and `title` accessors when they are read before the conversion, so that
+   * reading them never registers a footnote nor consumes the footnote counter. A macro
+   * that is already resolved keeps its output.
    * @param {string} text
    * @returns {string}
    */
@@ -837,7 +853,54 @@ export class Document extends AbstractBlock {
     if (typeof text !== 'string' || !text.includes(FOOTNOTE_PLACEHOLDER_MARK)) {
       return text
     }
-    return text.replace(FOOTNOTE_PLACEHOLDER_RX, '1')
+    return text.replace(FOOTNOTE_PLACEHOLDER_RX, (placeholder, seq, plain) => {
+      const macro = this._deferredFootnotes[seq]
+      if (!macro) return placeholder
+      const output =
+        macro.output ??
+        (macro.definition ?? macro.reference).replaceAll(
+          FOOTNOTE_INDEX_PLACEHOLDER,
+          '1'
+        )
+      return plain ? output.replace(FOOTNOTE_ANCHOR_RX, '') : output
+    })
+  }
+
+  /**
+   * @internal
+   * Mark the footnote placeholders found in `text` so that the links are dropped from the
+   * output of their macro. Used by a converter that drops the links from a text it reuses
+   * inside a link (e.g. the title of a block used as the text of a cross reference), since
+   * the links of a placeholder are not in the text yet.
+   * @param {string} text
+   * @returns {string}
+   */
+  _unlinkFootnotePlaceholdersIn(text) {
+    if (typeof text !== 'string' || !text.includes(FOOTNOTE_PLACEHOLDER_MARK)) {
+      return text
+    }
+    return text.replace(
+      FOOTNOTE_PLACEHOLDER_RX,
+      (_, seq) =>
+        `${FOOTNOTE_PLACEHOLDER_MARK}fn:${seq}:plain${FOOTNOTE_PLACEHOLDER_MARK}`
+    )
+  }
+
+  /**
+   * @internal
+   * Get a text that was substituted ahead of the conversion, with its footnote placeholders
+   * replaced according to when it is read. See {@link _resolveFootnotePlaceholdersIn}.
+   * @param {string} text
+   * @returns {string}
+   */
+  _footnotesIn(text) {
+    if (typeof text !== 'string' || !text.includes(FOOTNOTE_PLACEHOLDER_MARK)) {
+      return text
+    }
+    if (this._converting) return this._resolveFootnotePlaceholdersIn(text)
+    // keep the placeholders in a text that is embedded in another deferred text
+    if (this._footnotesDeferred) return text
+    return this._previewFootnotePlaceholdersIn(text)
   }
 
   /**
@@ -977,16 +1040,11 @@ export class Document extends AbstractBlock {
     return this.catalog.footnotes.length > 0
   }
   /**
-   * @returns {Footnote[]} The registered footnotes, in document order.
-   *
-   * Registration order (the order {@link catalog}.footnotes was populated in) does not
-   * always match document order: list item / table cell / dlist footnotes are registered
-   * eagerly during parse(), ahead of footnotes in ordinary blocks that are only registered
-   * later, during real conversion (see {@link _footnotesDeferred}). Sorting by index — which
-   * is only ever assigned in true document order — recovers the right order.
+   * @returns {Footnote[]} The registered footnotes, in the order in which they were
+   * registered, like in Asciidoctor (Ruby).
    */
   get footnotes() {
-    return [...this.catalog.footnotes].sort((a, b) => a.index - b.index)
+    return this.catalog.footnotes
   }
   get callouts() {
     return this.catalog.callouts
@@ -1258,16 +1316,13 @@ export class Document extends AbstractBlock {
     if (this._timings) this._timings.start('convert')
     await this.parse()
     // From here on, ListItem#text / Table.Cell#text may safely resolve a pending footnote
-    // index placeholder to its real, document-order number (see the field comment on
+    // placeholder to its real, document-order output (see the field comment on
     // _converting) since we're now walking the tree in real document order.
     this._converting = true
     try {
-      // Pre-compute AsciiDoc table cell content now that parse is done:
-      // callouts are rewound and all refs are registered.
-      if (!this.parentDocument) await this._convertAsciiDocCells()
       // Substitute the titles deferred during parse, as Ruby does lazily on convert.
       for (const block of this._deferredTitleBlocks.splice(0)) {
-        await block.precomputeTitle()
+        await this._precomputeTitleOf(block)
       }
       if (this.safe < SafeMode.SERVER && Object.keys(opts).length > 0) {
         if (!opts.outfile) delete this.attributes.outfile
@@ -1829,46 +1884,6 @@ export class Document extends AbstractBlock {
 
   /**
    * @private
-   * @internal
-   * Walk the block tree in document order and pre-compute the content of
-   * every AsciiDoc-style table cell. Must be called AFTER parse() has finished so
-   * that (a) callouts.rewind() has been called and (b) all cross-references from
-   * the main document are already registered in the catalog.
-   */
-  async _convertAsciiDocCells(block = this) {
-    // dlist.blocks is an array of [[term, ...], item_or_null] pairs, so flatten
-    // the pairs to visit the blocks attached to each description.
-    const children =
-      block.context === 'dlist'
-        ? (block.blocks ?? []).flat(2).filter(Boolean)
-        : (block.blocks ?? [])
-    for (const child of children) {
-      if (child.context === 'table') {
-        for (const section of ['head', 'body', 'foot']) {
-          for (const row of child.rows[section] ?? []) {
-            for (const cell of row) {
-              if (
-                cell.style === 'asciidoc' &&
-                cell._innerDocument &&
-                cell._innerContent == null
-              ) {
-                // Recurse into the inner document first so that AsciiDoc cells
-                // of any nested table have their content computed before the
-                // inner document (and the nested table) is rendered.
-                await this._convertAsciiDocCells(cell._innerDocument)
-                cell._innerContent = await cell._innerDocument.convert()
-              }
-            }
-          }
-        }
-      } else {
-        await this._convertAsciiDocCells(child)
-      }
-    }
-  }
-
-  /**
-   * @private
    * Sync version: applies only synchronous subs (specialcharacters, attributes, replacements).
    * Used by setAttribute() which must remain sync for the {set:...} inline directive path.
    * Async subs (quotes, macros, …) in pass macros are handled by _applyAttributeEntryValueSubs.
@@ -1951,6 +1966,26 @@ export class Document extends AbstractBlock {
 
   /**
    * @private
+   * @internal
+   * Substitute the title of a block ahead of the conversion. The title of a section is
+   * substituted while the document is parsed, like in Ruby, so its footnotes are numbered
+   * right away. The title of any other block is substituted when the converter reads it,
+   * so its footnotes are deferred.
+   * @param {AbstractBlock} block
+   */
+  async _precomputeTitleOf(block) {
+    if (!block.precomputeTitle) return
+    const deferred = this._footnotesDeferred
+    this._footnotesDeferred = block !== this && block.context !== 'section'
+    try {
+      await block.precomputeTitle()
+    } finally {
+      this._footnotesDeferred = deferred
+    }
+  }
+
+  /**
+   * @private
    * Walk the block tree and pre-compute all async text values.
    * Handles titles (AbstractBlock), list item text, table cell text, and reftexts.
    *
@@ -1981,7 +2016,7 @@ export class Document extends AbstractBlock {
     // distinguished by block.attributes.id === '' (the AttributeList parser preserves it).
     // The title is substituted at convert time instead (see convert()).
     if (block.attributes?.id !== '') {
-      await block.precomputeTitle?.()
+      await this._precomputeTitleOf(block)
     } else if (block.precomputeTitle) {
       this._deferredTitleBlocks.push(block)
     }

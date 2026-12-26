@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { load } from '../src/load.js'
 import { DocumentTitle } from '../src/document.js'
 import { SafeMode } from '../src/constants.js'
+import { LoggerManager, MemoryLogger } from '../src/logging.js'
 
 const BUILT_IN_ELEMENTS = [
   'admonition',
@@ -63,6 +64,13 @@ const footnoteRefs = (output) =>
   Array.from(
     output.matchAll(/class="footnote" href="#([^"]*)"[^>]*>([^<]*)</g),
     ([, target, text]) => [target, text]
+  )
+
+// collect the mark of each footnote in the HTML output: its number, or its id if unresolved
+const footnoteMarks = (output) =>
+  Array.from(
+    output.matchAll(/<sup class="footnote[^>]*>\[(?:<a [^>]*>)?([^<\]]*)/g),
+    ([, mark]) => mark
   )
 
 // ── DocumentTitle ─────────────────────────────────────────────────────────────
@@ -536,16 +544,118 @@ describe('Catalog', () => {
     ])
   })
 
-  // NOTE only the footnote in the list item is checked. The reference in the paragraph
-  // precedes the definition, so Asciidoctor (Ruby) leaves it unresolved and logs a warning,
-  // whereas it is resolved here. That difference is tracked in
-  // https://github.com/asciidoctor/asciidoctor.js/issues/1987 and is not the subject of this test.
-  test('should output the index of a footnote defined in a list item when a preceding paragraph refers to it', async () => {
+  test('should not resolve a footnote reference in a paragraph that precedes the list item that defines it', async () => {
+    const logger = MemoryLogger.create()
+    const defaultLogger = LoggerManager.logger
+    LoggerManager.logger = logger
+    try {
+      const output = await embed(
+        'one footnote:fn1[]\n\n* two footnote:fn1[a note]'
+      )
+      assert.deepEqual(footnoteMarks(output), ['fn1', '1'])
+      assert.ok(output.includes('title="Unresolved footnote reference."'))
+      assert.deepEqual(
+        logger.messages.map((m) => m.message),
+        ['invalid footnote reference: fn1']
+      )
+      assert.ok(!output.includes('\x01'))
+    } finally {
+      LoggerManager.logger = defaultLogger
+    }
+  })
+
+  test('should resolve a footnote reference in a list item to a footnote defined in a preceding paragraph', async () => {
+    const logger = MemoryLogger.create()
+    const defaultLogger = LoggerManager.logger
+    LoggerManager.logger = logger
+    try {
+      const output = await embed(
+        'one footnote:fn1[a note]\n\n* two footnote:fn1[]'
+      )
+      assert.deepEqual(footnoteRefs(output), [
+        ['_footnotedef_1', '1'],
+        ['_footnotedef_1', '1'],
+      ])
+      assert.equal(logger.messages.length, 0)
+    } finally {
+      LoggerManager.logger = defaultLogger
+    }
+  })
+
+  test('should resolve a footnote reference in a block title to a footnote defined in a preceding list item', async () => {
+    const logger = MemoryLogger.create()
+    const defaultLogger = LoggerManager.logger
+    LoggerManager.logger = logger
+    try {
+      const output = await embed(
+        '* one footnote:fn1[a note]\n\n.Title footnote:fn1[]\n----\ncode\n----'
+      )
+      assert.deepEqual(footnoteRefs(output), [
+        ['_footnotedef_1', '1'],
+        ['_footnotedef_1', '1'],
+      ])
+      assert.equal(logger.messages.length, 0)
+    } finally {
+      LoggerManager.logger = defaultLogger
+    }
+  })
+
+  test('should number a footnote in a list inside an AsciiDoc table cell after the ones that precede the table', async () => {
     const output = await embed(
-      'one footnote:fn1[]\n\n* two footnote:fn1[a note]'
+      '* out footnote:[first]\n\n|===\na|\n* in footnote:[second]\n|===\n\nlast footnote:[third]'
     )
-    assert.deepEqual(footnoteRefs(output).at(-1), ['_footnotedef_1', '1'])
-    assert.ok(!output.includes('\x01'))
+    assert.deepEqual(footnoteMarks(output), ['1', '2', '3'])
+  })
+
+  test('should number the footnotes in block titles, list items and table cells in document order', async () => {
+    const doc = await parse(
+      'one footnote:[a]\n\n.Title footnote:[b]\n* two footnote:[c]\n\nterm footnote:[d]:: desc footnote:[e]\n\n.Caption footnote:[f]\n|===\n|cell footnote:[g]\n|===\n\nlast footnote:[h]'
+    )
+    const output = await doc.convert()
+    assert.deepEqual(footnoteMarks(output), [
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+    ])
+    assert.deepEqual(
+      doc.getFootnotes().map((f) => `${f.getIndex()}.${f.getText()}`),
+      ['1.a', '2.b', '3.c', '4.d', '5.e', '6.f', '7.g', '8.h']
+    )
+  })
+
+  test('should drop the links of a footnote in the title of a block used as the text of a cross reference', async () => {
+    const output = await embed(
+      '[[ex]]\n.Ex footnote:[note]\n====\nx\n====\n\n* item <<ex>>\n\n.Title <<ex>>\n----\nx\n----\n\n|===\n|cell <<ex>>\n|==='
+    )
+    const xref = '<a href="#ex">Ex <sup class="footnote">[1]</sup></a>'
+    assert.ok(output.includes(`<p>item ${xref}</p>`))
+    assert.ok(output.includes(`<div class="title">Title ${xref}</div>`))
+    assert.ok(output.includes(`<p class="tableblock">cell ${xref}</p>`))
+    assert.equal(output.split('id="_footnoteref_1"').length - 1, 1)
+  })
+
+  test('should number a footnote in the title of a block with an empty id in document order', async () => {
+    const output = await embed(
+      'one footnote:[a]\n\n[id=]\n.Title footnote:[b]\n====\ntwo footnote:[c]\n===='
+    )
+    assert.deepEqual(footnoteMarks(output), ['1', '2', '3'])
+  })
+
+  test('should not register a footnote when the title of a block or the text of a list item is read before the conversion', async () => {
+    const doc = await parse(
+      'one footnote:[a]\n\n.Title footnote:[b]\n* two footnote:[c]'
+    )
+    const list = doc.getBlocks()[1]
+    assert.deepEqual(footnoteMarks(list.getTitle()), ['1'])
+    assert.deepEqual(footnoteMarks(list.getItems()[0].getText()), ['1'])
+    assert.equal(doc.getFootnotes().length, 0)
+    assert.deepEqual(footnoteMarks(await doc.convert()), ['1', '2', '3'])
+    assert.deepEqual(footnoteMarks(list.getTitle()), ['2'])
   })
 })
 

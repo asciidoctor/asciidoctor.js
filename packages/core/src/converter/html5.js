@@ -1562,9 +1562,14 @@ Your browser does not support the video tag.
                 )
                 resolvingSet.delete(refid)
                 if (resolved) {
-                  text = resolved.includes('<a')
-                    ? resolved.replace(new RegExp(DropAnchorRx.source, 'g'), '')
-                    : resolved
+                  text = node.document._unlinkFootnotePlaceholdersIn(
+                    resolved.includes('<a')
+                      ? resolved.replace(
+                          new RegExp(DropAnchorRx.source, 'g'),
+                          ''
+                        )
+                      : resolved
+                  )
                 } else {
                   text = top ? '[^top]' : `[${refid}]`
                 }

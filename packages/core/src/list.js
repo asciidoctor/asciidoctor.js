@@ -138,13 +138,7 @@ export class ListItem extends AbstractBlock {
       }
     }
     if (this._convertedText == null) return this._text ?? null
-    if (this.document._converting) {
-      this._convertedText = this.document._resolveFootnotePlaceholdersIn(
-        this._convertedText
-      )
-      return this._convertedText
-    }
-    return this.document._previewFootnotePlaceholdersIn(this._convertedText)
+    return this.document._footnotesIn(this._convertedText)
   }
 
   /**
