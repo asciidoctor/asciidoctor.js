@@ -230,7 +230,6 @@ declare class ParserContext {
     matchDelimiter(line: any): any;
     skipPastDelimiter(pre: any): void;
     skipPastEscapedDelimiter(pre: any): void;
-    bufferHasUnclosedQuotesInText(text: any, q?: string): boolean;
     bufferHasUnclosedQuotes(append?: any, q?: string): boolean;
     takeCellspec(): any;
     pushCellspec(cellspec?: {}): void;

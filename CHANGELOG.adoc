@@ -46,6 +46,8 @@ Bug Fixes::
 * Use the numeric value as the name of the safe mode when the safe level has no name (e.g. `safe: 5`), like Asciidoctor does. The `safe-mode-name` attribute is now `5` instead of being unset, and the `safe-mode-5` attribute is set instead of `safe-mode-undefined` (https://github.com/asciidoctor/asciidoctor/issues/4929[asciidoctor#4929])
 * Write the output to the file given with the `--out-file` (`-o`) option of the `asciidoctor` CLI when the document is read from stdin (e.g. `asciidoctor -o out.html -`), like Asciidoctor does. The option was ignored and the output was always written to stdout. The output is still written to stdout when the option is not set or when its value is `-` (https://github.com/asciidoctor/asciidoctor.js/issues/1993[#1993])
 * Report the correct line number for a description list item whose description follows blank lines, and for the blocks attached to it, when the `sourcemap` option is enabled, like Asciidoctor does. The line number did not account for the blank lines between the term and the description (https://github.com/asciidoctor/asciidoctor/issues/4913[asciidoctor#4913])
+* Keep the text of a cell in a CSV table when its opening quote is not closed (e.g. `"a b`), like Asciidoctor does. The cell was empty and an error was logged. The cell is now only empty when it contains nothing but a quote
+* Keep the leading spaces of each paragraph in a table cell that contains several paragraphs, and keep a paragraph that is empty once the substitutions are applied, like Asciidoctor does. Each paragraph was trimmed and an empty paragraph was dropped
 
 == v4.4.0 (2026-12-06)
 
