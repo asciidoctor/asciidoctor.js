@@ -770,7 +770,7 @@ ${this.manify(await node.content(), { whitespace: 'preserve' })}
     }
   }
 
-  // NOTE use fake XML elements to prevent creating artificial word boundaries
+  // NOTE use pseudo-XML tags to avoid mangling word boundaries
   async convert_inline_quoted(node) {
     switch (node.type) {
       case 'emphasis':
@@ -780,9 +780,9 @@ ${this.manify(await node.content(), { whitespace: 'preserve' })}
       case 'monospaced':
         return `<${ESC_BS}f(CR>${node.text ?? ''}</${ESC_BS}fP>`
       case 'single':
-        return `<${ESC_BS}(oq>${node.text ?? ''}</${ESC_BS}(cq>`
+        return `&#8216;${node.text ?? ''}&#8217;`
       case 'double':
-        return `<${ESC_BS}(lq>${node.text ?? ''}</${ESC_BS}(rq>`
+        return `&#8220;${node.text ?? ''}&#8221;`
       default:
         return node.text
     }
