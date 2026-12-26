@@ -101,6 +101,18 @@ describe('convert() writing to file', () => {
     })
   })
 
+  test('should allow docname to be empty when to_dir option is specified', async () => {
+    await withTmpDir(async (dir) => {
+      await convert('Hello', {
+        safe: 'unsafe',
+        to_dir: dir,
+        standalone: true,
+        attributes: { docname: '', linkcss: '' },
+      })
+      assert.ok((await readdir(dir)).includes('.html'))
+    })
+  })
+
   test('to_dir alone writes file named from outfilesuffix if docname is not set', async () => {
     await withTmpDir(async (dir) => {
       await convert('Hello', { safe: 'unsafe', to_dir: dir })
