@@ -216,6 +216,7 @@ describe('CLI smoke tests', () => {
     try {
       const outfile1 = join(tmpDir, 'eve.1')
       const outfile2 = join(tmpDir, 'islifeform.1')
+      const outfile3 = join(tmpDir, 'signoflife.1')
       const input = `= eve(1)
 Andrew Stanton
 v1.0.0
@@ -225,7 +226,7 @@ v1.0.0
 
 == NAME
 
-eve, islifeform - analyzes an image to determine if it's a picture of a life form
+eve, islifeform, ../../../../tmp/signoflife - analyzes an image to determine if it's a picture of a life form
 
 == SYNOPSIS
 
@@ -235,8 +236,9 @@ eve, islifeform - analyzes an image to determine if it's a picture of a life for
       writeFileSync(inputFile, input)
       const result = cli(['-b', 'manpage', '-o', outfile1, inputFile])
       assert.equal(result.status, 0, result.stderr)
-      assert.ok(existsSync(outfile1))
+      assert.ok(readFileSync(outfile1, 'utf8').includes('eve, islifeform, signoflife'))
       assert.equal(readFileSync(outfile2, 'utf8').trimEnd(), '.so eve.1')
+      assert.equal(readFileSync(outfile3, 'utf8').trimEnd(), '.so eve.1')
     } finally {
       rmSync(tmpDir, { recursive: true })
     }

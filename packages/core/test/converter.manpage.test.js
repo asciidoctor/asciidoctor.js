@@ -279,6 +279,44 @@ When you need to put some foo on the bar.`
     assert.equal(doc.sections()[0].title, 'SYNOPSIS')
   })
 
+  test('restricts the names in the NAME section to a basename', async () => {
+    const input = SAMPLE_MANPAGE_HEADER.replace(
+      'command - does stuff',
+      '../command, alt_command, ../../../../tmp/other_command - does stuff'
+    )
+    const doc = await load(input, {
+      backend: 'manpage',
+      doctype: 'manpage',
+      standalone: true,
+    })
+    assert.equal(doc.getAttribute('manname'), 'command')
+    assert.deepEqual(doc.getAttribute('mannames'), [
+      'command',
+      'alt_command',
+      'other_command',
+    ])
+    assert.equal(doc.getAttribute('docname'), 'command')
+    assert.ok(
+      (await doc.convert()).includes(
+        'command, alt_command, other_command \\- does stuff'
+      )
+    )
+  })
+
+  test('restricts a pre-set manname to a basename', async () => {
+    const input = `= foobar(1)
+:doctype: manpage
+:manname: ../../tmp/foobar
+:manpurpose: puts some foo on the bar
+
+== SYNOPSIS
+
+*foobar* [_OPTIONS_]...`
+    const doc = await load(input, { backend: 'manpage', doctype: 'manpage' })
+    assert.deepEqual(doc.getAttribute('mannames'), ['foobar'])
+    assert.equal(doc.getAttribute('docname'), 'foobar')
+  })
+
   test('normalizes whitespace and skips line comments before and inside NAME section', async () => {
     const input = `= foobar(1)
 Author Name

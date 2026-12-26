@@ -21,6 +21,7 @@ import { Reader } from './reader.js'
 import { Compliance } from './compliance.js'
 import {
   basename,
+  fileBasename,
   intToRoman,
   lookupTable,
   lstrip,
@@ -308,10 +309,10 @@ export class Parser {
       manvolnum = docAttrs.manvolnum = '1'
     }
 
-    const manname = docAttrs.manname
+    let manname = docAttrs.manname
     if (manname != null && docAttrs.manpurpose != null) {
       docAttrs['manname-title'] ??= 'Name'
-      docAttrs.mannames = [manname]
+      docAttrs.mannames = [(manname = fileBasename(manname))]
       if (document.backend === 'manpage') {
         docAttrs.docname = manname
         docAttrs.outfilesuffix = `.${manvolnum}`
@@ -349,10 +350,12 @@ export class Parser {
               mname = document.subAttributes(mname)
             let mannames
             if (mname.includes(',')) {
-              mannames = rubySplit(mname, ',').map((n) => lstrip(n))
+              mannames = rubySplit(mname, ',').map((n) =>
+                fileBasename(lstrip(n))
+              )
               mname = mannames[0]
             } else {
-              mannames = [mname]
+              mannames = [(mname = fileBasename(mname))]
             }
             let manpurpose = nm[2]
             if (manpurpose.includes(ATTR_REF_HEAD))
