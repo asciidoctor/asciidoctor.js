@@ -226,17 +226,23 @@ v1.0.0
 
 == NAME
 
-eve, islifeform, ../../../../tmp/signoflife - analyzes an image to determine if it's a picture of a life form
+../eve, islifeform, ../../../../tmp/signoflife - analyzes an image to determine if it's a picture of a life form
 
 == SYNOPSIS
 
 *eve* ['OPTION']... 'FILE'...
+
+== ANALYSIS
+
+docname: {docname}
 `
       const inputFile = join(tmpDir, 'eve.adoc')
       writeFileSync(inputFile, input)
       const result = cli(['-b', 'manpage', '-o', outfile1, inputFile])
       assert.equal(result.status, 0, result.stderr)
-      assert.ok(readFileSync(outfile1, 'utf8').includes('eve, islifeform, signoflife'))
+      const outfile1Contents = readFileSync(outfile1, 'utf8')
+      assert.ok(outfile1Contents.includes('eve, islifeform, signoflife'))
+      assert.ok(outfile1Contents.includes('docname: eve'))
       assert.equal(readFileSync(outfile2, 'utf8').trimEnd(), '.so eve.1')
       assert.equal(readFileSync(outfile3, 'utf8').trimEnd(), '.so eve.1')
     } finally {
