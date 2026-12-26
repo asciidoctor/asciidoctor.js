@@ -147,6 +147,14 @@ describe('AttributeList', () => {
     assert.deepEqual(attributes, expected)
   })
 
+  test('collect named attribute that starts with multibyte character', async () => {
+    const attributes = {}
+    const line = 'caption=⏻ Tip'
+    const expected = { caption: '⏻ Tip' }
+    await new AttributeList(line).parseInto(attributes)
+    assert.deepEqual(attributes, expected)
+  })
+
   test('collect named attribute double-quoted', async () => {
     const attributes = {}
     const line = 'foo="bar"'
