@@ -287,6 +287,22 @@ describe('CLI smoke tests', () => {
     }
   })
 
+  test('should output to explicit file in destination directory if set', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
+    try {
+      const inputFile = join(tmpDir, 'input.adoc')
+      const destDir = join(tmpDir, 'test_output')
+      writeFileSync(inputFile, '= Hello World\n\nA paragraph.')
+      const result = cli(['-o', 'out.html', '-D', destDir, inputFile])
+      assert.equal(result.status, 0)
+      assert.deepEqual(readdirSync(destDir), ['out.html'])
+      const output = readFileSync(join(destDir, 'out.html'), 'utf8')
+      assert.match(output, /<h1>Hello World<\/h1>/)
+    } finally {
+      rmSync(tmpDir, { recursive: true })
+    }
+  })
+
   test('writes the alternate man pages next to the main man page', () => {
     const tmpDir = mkdtempSync(join(tmpdir(), 'asciidoctor-test-'))
     try {
