@@ -461,9 +461,9 @@ export class Document extends AbstractBlock {
     attrOverrides.asciidoctor = ''
     attrOverrides['asciidoctor-version'] = packageJson.version
 
-    const safeModeName = SafeMode.nameForValue(this.safe)
+    const safeModeName = SafeMode.nameForValue(this.safe) ?? String(this.safe)
     attrOverrides['safe-mode-name'] = safeModeName
-    attrOverrides[`safe-mode-${safeModeName ?? ''}`] = ''
+    attrOverrides[`safe-mode-${safeModeName}`] = ''
     attrOverrides['safe-mode-level'] = this.safe
     attrOverrides['max-include-depth'] ??= 64
     attrOverrides['allow-uri-read'] ??= null

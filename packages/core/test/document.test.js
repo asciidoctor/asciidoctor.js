@@ -143,6 +143,15 @@ describe('Default settings', () => {
     assert.ok(!inAttr(doc, 'safe-mode-server'))
   })
 
+  test('safe mode attributes fall back to numeric level for unknown integer safe mode', async () => {
+    const doc = await empty({ safe: 5 })
+    assert.equal(doc.safe, 5)
+    assert.equal(doc.getAttribute('safe-mode-level'), 5)
+    assert.equal(doc.getAttribute('safe-mode-name'), '5')
+    assert.ok(doc.hasAttribute('safe-mode-5'))
+    assert.ok(!doc.hasAttribute('safe-mode-'))
+  })
+
   test('toc and sectnums enabled by default in docbook backend', async () => {
     const doc = await parse('content', {
       backend: 'docbook5',
