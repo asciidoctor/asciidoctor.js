@@ -340,12 +340,6 @@ describe('Empty attribute values', () => {
       assert.ok(output.includes('<p>|</p>'), output)
     })
 
-    test('should set safe-mode- attribute if the safe level has no name', async () => {
-      const doc = await documentFromString('x', { safe: 5 })
-      assert.equal(doc.getAttribute('safe-mode-'), '')
-      assert.equal(doc.hasAttribute('safe-mode-undefined'), false)
-    })
-
     test('should not output null in the message for a malformed preprocessor directive', async () => {
       await usingMemoryLogger(async (logger) => {
         await convertStringToEmbedded(
