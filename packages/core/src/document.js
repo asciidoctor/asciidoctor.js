@@ -74,6 +74,9 @@ import { Footnote } from './footnote.js'
 export { Footnote }
 
 // Matches a title that contains a cross reference or a footnote.
+// The deprecated footnoteref macro is not matched, so a title that uses it is still
+// substituted ahead of its turn (see Document#_resolveNaturalRef) and its footnote is
+// numbered first, which is also what Asciidoctor (Ruby) does.
 const XREF_OR_FOOTNOTE_HINT_RX = /<<.+>>|(?:xref:\S|footnote:).*\[/
 
 // List item / table cell / dlist text is substituted eagerly, ahead of normal body
@@ -932,6 +935,14 @@ export class Document extends AbstractBlock {
    * Find the first registered reference matching the given reftext while substitutions
    * are applied. Unlike {@link resolveId}, it also finds a section or a block by its title
    * before the reftext→id map is built, which is when the titles are substituted.
+   *
+   * Differences with Asciidoctor (Ruby):
+   * - A section with an explicit id whose title refers to a later section is always
+   *   resolved. Ruby only resolves the first title of that kind, because it substitutes the
+   *   other ones while it builds its reftext table.
+   * - The title of a block in an AsciiDoc table cell is not resolved when the target is
+   *   defined after the table. The nested document is parsed with the table, when that
+   *   target is not registered yet. Ruby substitutes that title during the conversion.
    * @param {string} text - The reftext to look up.
    * @returns {Promise<string|null>} The matching ID, or null.
    */

@@ -1836,6 +1836,11 @@ describe('Links', () => {
     )
   })
 
+  // NOTE this test intentionally differs from Asciidoctor (Ruby), which only resolves the
+  // first link. Ruby substitutes the title of s2 while it builds its reftext table, when the
+  // last section is not in the table yet, so that title is output as
+  // <a href="#Last Section">[Last Section]</a>. Both sections are resolved here, because
+  // the result should not depend on the order in which the titles are substituted.
   test('should resolve natural xref to a later section inside the title of a section with ID', async () => {
     const input =
       '[#s1]\n== See <<Last Section>>\n\n[#s2]\n== Also see <<Last Section>>\n\n== Last Section'
