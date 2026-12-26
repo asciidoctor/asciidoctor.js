@@ -2490,7 +2490,16 @@ describe('PreprocessorReader', () => {
       )
     })
 
-    test('ifeval comparing missing attribute to nil includes content', async () => {
+    test('ifeval comparing bare reference to missing attribute to nil does not include content', async () => {
+      const input = "ifeval::[{foo} == '']\nNo foo for you!\nendif::[]"
+      const doc = await load(input, { safe: 'secure', parse: false })
+      const reader = doc.reader
+      const lines = []
+      while (await reader.hasMoreLines()) lines.push(await reader.readLine())
+      assert.deepEqual(lines, [])
+    })
+
+    test('ifeval comparing quoted reference to missing attribute to nil includes content', async () => {
       const input = "ifeval::['{foo}' == '']\nNo foo for you!\nendif::[]"
       const doc = await load(input, { safe: 'secure', parse: false })
       const reader = doc.reader
