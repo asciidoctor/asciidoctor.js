@@ -44,6 +44,7 @@ Bug Fixes::
 * Restrict the names of a man page (the names in the NAME section or the value of the `manname` attribute) to a base name, like Asciidoctor does. A name such as `../../tmp/name` made the `manpage` converter write the man page, or the alternate man page of an additional name, outside of the output directory
 * Throw a `TypeError` when `to_dir` is set without `to_file` and the document has no `docname` attribute, like Asciidoctor does, since the name of the output file cannot be derived. The output was written to a file named `undefined.html`. An empty `docname` is still allowed (https://github.com/asciidoctor/asciidoctor/issues/4928[asciidoctor#4928])
 * Use the numeric value as the name of the safe mode when the safe level has no name (e.g. `safe: 5`), like Asciidoctor does. The `safe-mode-name` attribute is now `5` instead of being unset, and the `safe-mode-5` attribute is set instead of `safe-mode-undefined` (https://github.com/asciidoctor/asciidoctor/issues/4929[asciidoctor#4929])
+* Write the output to the file given with the `--out-file` (`-o`) option of the `asciidoctor` CLI when the document is read from stdin (e.g. `asciidoctor -o out.html -`), like Asciidoctor does. The option was ignored and the output was always written to stdout. The output is still written to stdout when the option is not set or when its value is `-` (https://github.com/asciidoctor/asciidoctor.js/issues/1993[#1993])
 
 == v4.4.0 (2026-12-06)
 
