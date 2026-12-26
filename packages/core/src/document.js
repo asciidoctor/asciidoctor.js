@@ -1360,7 +1360,7 @@ export class Document extends AbstractBlock {
         typeof target === 'string' &&
         typeof this.converter.constructor?.writeAlternatePages === 'function'
       ) {
-        this.converter.constructor.writeAlternatePages(
+        await this.converter.constructor.writeAlternatePages(
           this.attributes.mannames,
           this.attributes.manvolnum,
           target
