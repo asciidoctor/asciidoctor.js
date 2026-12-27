@@ -58,6 +58,12 @@ const convert = async (input, opts = {}) =>
   (await parse(input, { standalone: true, ...opts })).convert()
 // convert to embedded HTML (no <html> wrapper)
 const embed = async (input, opts = {}) => (await parse(input, opts)).convert()
+// collect the target and the text of each footnote reference in the HTML output
+const footnoteRefs = (output) =>
+  Array.from(
+    output.matchAll(/class="footnote" href="#([^"]*)"[^>]*>([^<]*)</g),
+    ([, target, text]) => [target, text]
+  )
 
 // ── DocumentTitle ─────────────────────────────────────────────────────────────
 
@@ -141,6 +147,15 @@ describe('Default settings', () => {
     assert.ok(!inAttr(doc, 'safe-mode-unsafe'))
     assert.ok(!inAttr(doc, 'safe-mode-safe'))
     assert.ok(!inAttr(doc, 'safe-mode-server'))
+  })
+
+  test('safe mode attributes fall back to numeric level for unknown integer safe mode', async () => {
+    const doc = await empty({ safe: 5 })
+    assert.equal(doc.safe, 5)
+    assert.equal(doc.getAttribute('safe-mode-level'), 5)
+    assert.equal(doc.getAttribute('safe-mode-name'), '5')
+    assert.ok(doc.hasAttribute('safe-mode-5'))
+    assert.ok(!doc.hasAttribute('safe-mode-'))
   })
 
   test('toc and sectnums enabled by default in docbook backend', async () => {
@@ -241,6 +256,20 @@ describe('Structure', () => {
     assert.ok(doc.isAttributeLocked('compat-mode'))
     assert.equal(doc.getAttribute('compat-mode'), null)
     assert.ok((await doc.convert()).includes("<p>'quoted string'</p>"))
+  })
+
+  test('should enable compat mode immediately when compat-mode attribute is implied', async () => {
+    const input =
+      "Document Title\n==============\n:name: pass:n['italic']\n\n{name}"
+    const doc = await load(input)
+    assert.ok((await doc.convert()).includes('<p><em>italic</em></p>'))
+  })
+
+  test('should enable compat mode immediately when compat-mode attribute is set', async () => {
+    const input =
+      "= Document Title\n:compat-mode:\n:name: pass:n['italic']\n\n{name}"
+    const doc = await load(input)
+    assert.ok((await doc.convert()).includes('<p><em>italic</em></p>'))
   })
 
   test('enables compat mode if set to an empty value or soft set from API', async () => {
@@ -480,6 +509,43 @@ describe('Catalog', () => {
     assert.equal(footnotes[0].getText(), 'one')
     assert.equal(footnotes[1].getIndex(), 2)
     assert.equal(footnotes[1].getText(), 'two')
+  })
+
+  test('should use the index of a footnote defined in a list item when it is reused in other list items', async () => {
+    const output = await embed(
+      '* one footnote:fn1[a note]\n** two footnote:fn1[]\n* three footnote:fn1[]\n\nfour footnote:fn1[] five footnote:[another note]'
+    )
+    assert.deepEqual(footnoteRefs(output), [
+      ['_footnotedef_1', '1'],
+      ['_footnotedef_1', '1'],
+      ['_footnotedef_1', '1'],
+      ['_footnotedef_1', '1'],
+      ['_footnotedef_2', '2'],
+    ])
+  })
+
+  test('should use the index of a footnote defined in a table cell when it is reused in other cells', async () => {
+    const output = await embed(
+      '|===\n|one footnote:fn1[a note] |two footnote:[another note]\n|three footnote:fn1[] |four footnote:fn1[]\n|==='
+    )
+    assert.deepEqual(footnoteRefs(output), [
+      ['_footnotedef_1', '1'],
+      ['_footnotedef_2', '2'],
+      ['_footnotedef_1', '1'],
+      ['_footnotedef_1', '1'],
+    ])
+  })
+
+  // NOTE only the footnote in the list item is checked. The reference in the paragraph
+  // precedes the definition, so Asciidoctor (Ruby) leaves it unresolved and logs a warning,
+  // whereas it is resolved here. That difference is tracked in
+  // https://github.com/asciidoctor/asciidoctor.js/issues/1987 and is not the subject of this test.
+  test('should output the index of a footnote defined in a list item when a preceding paragraph refers to it', async () => {
+    const output = await embed(
+      'one footnote:fn1[]\n\n* two footnote:fn1[a note]'
+    )
+    assert.deepEqual(footnoteRefs(output).at(-1), ['_footnotedef_1', '1'])
+    assert.ok(!output.includes('\x01'))
   })
 })
 

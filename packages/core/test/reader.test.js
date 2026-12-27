@@ -2507,7 +2507,16 @@ describe('PreprocessorReader', () => {
       )
     })
 
-    test('ifeval comparing missing attribute to nil includes content', async () => {
+    test('ifeval comparing bare reference to missing attribute to nil does not include content', async () => {
+      const input = "ifeval::[{foo} == '']\nNo foo for you!\nendif::[]"
+      const doc = await load(input, { safe: 'secure', parse: false })
+      const reader = doc.reader
+      const lines = []
+      while (await reader.hasMoreLines()) lines.push(await reader.readLine())
+      assert.deepEqual(lines, [])
+    })
+
+    test('ifeval comparing quoted reference to missing attribute to nil includes content', async () => {
       const input = "ifeval::['{foo}' == '']\nNo foo for you!\nendif::[]"
       const doc = await load(input, { safe: 'secure', parse: false })
       const reader = doc.reader
@@ -2579,6 +2588,20 @@ describe('PreprocessorReader', () => {
       const lines = []
       while (await reader.hasMoreLines()) lines.push(await reader.readLine())
       assert.equal(lines.join('\n'), '')
+    })
+
+    test('ifeval comparing double-quoted attribute to single quoted string includes content', async () => {
+      const input =
+        'ifeval::["{gem}" == \'asciidoctor\']\nAsciidoctor it is!\nendif::[]'
+      const doc = await load(input, {
+        safe: 'secure',
+        parse: false,
+        attributes: { gem: 'asciidoctor' },
+      })
+      const reader = doc.reader
+      const lines = []
+      while (await reader.hasMoreLines()) lines.push(await reader.readLine())
+      assert.equal(lines.join('\n'), 'Asciidoctor it is!')
     })
 
     test('ifeval comparing attribute to lower version number includes content', async () => {

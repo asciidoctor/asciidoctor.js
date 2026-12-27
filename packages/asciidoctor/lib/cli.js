@@ -542,8 +542,10 @@ CLI version ${pkg.version}`
   /** @internal */
   async _convertFromStdin(options) {
     const data = await _readFromStdin()
-    const output = await convert(data, { ...options, to_file: false })
-    process.stdout.write(output)
+    // NOTE to_file is false unless an output file is specified, in which case the output is written to that file
+    const result = await convert(data, options)
+    if (options.to_file === false && typeof result === 'string')
+      process.stdout.write(result)
   }
 
   /** @internal */

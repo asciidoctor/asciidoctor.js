@@ -252,6 +252,16 @@ describe('Substitutions', () => {
       )
     })
 
+    test('should process passthrough nested inside literal monospace', async () => {
+      const result = await convertInlineString('`+pass:[]+`')
+      assert.equal(result, '<code></code>')
+    })
+
+    test('should process escaped passthrough nested inside literal monospace', async () => {
+      const result = await convertInlineString('`+\\pass:[]+`')
+      assert.equal(result, '<code>pass:[]</code>')
+    })
+
     test('should restore nested passthroughs', async () => {
       const result = await convertInlineString(
         "+Sometimes you feel pass:q[`mono`].+ Sometimes you +$$don't$$+."

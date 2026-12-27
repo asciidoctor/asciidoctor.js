@@ -3,6 +3,7 @@
 //         mixed records, quotes on own lines, csv/tsv shorthand, separator, AsciiDoc cell
 
 import { test, describe } from 'node:test'
+import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 
@@ -54,6 +55,53 @@ c,"
           'ERROR',
           '<stdin>: line 3: unclosed quote in CSV data; setting cell to empty'
         )
+      })
+    })
+
+    test('should preserve text of cell with unclosed quote', async () => {
+      const input = `,===
+a,b
+c,"d ""e"" f
+g
+,===`
+      await usingMemoryLogger(async (logger) => {
+        const output = await convertStringToEmbedded(input)
+        assertCss(output, 'table td', 4)
+        assertXpath(
+          output,
+          `/table/tbody/tr[2]/td[2]/p[text()='"d "e" f\ng']`,
+          1
+        )
+        assert.equal(logger.messages.length, 0)
+      })
+    })
+
+    test('should keep cell open if text follows the closing quote', async () => {
+      const input = `,===
+a,b
+c,"d"e
+f,g
+,===`
+      await usingMemoryLogger(async (logger) => {
+        const output = await convertStringToEmbedded(input)
+        assertCss(output, 'table td', 4)
+        assertXpath(output, `/table/tbody/tr[2]/td[2]/p[text()='"d"e\nf,g']`, 1)
+        assert.equal(logger.messages.length, 0)
+      })
+    })
+
+    test('should close cell that only contains an odd number of quotes', async () => {
+      const input = `,===
+a,b
+""",c
+d,e
+,===`
+      await usingMemoryLogger(async (logger) => {
+        const output = await convertStringToEmbedded(input)
+        assertCss(output, 'table td', 6)
+        assertXpath(output, `/table/tbody/tr[2]/td[1]/p[text()='"']`, 1)
+        assertXpath(output, '/table/tbody/tr[3]/td[2]/p[text()="e"]', 1)
+        assert.equal(logger.messages.length, 0)
       })
     })
 
