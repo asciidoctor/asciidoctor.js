@@ -952,6 +952,35 @@ plain
       assertXpath(output, '(/table/tbody/tr)[2]/td[@style]', 0)
     })
 
+    test('should apply cellbgcolor set in the text of a cell in DocBook output', async () => {
+      const input = `[%header,cols=2*]
+|===
+|{set:cellbgcolor:green}green
+|{set:cellbgcolor!}
+plain
+|{set:cellbgcolor:red}red
+a|AsciiDoc
+|{set:cellbgcolor!}
+plain
+a|AsciiDoc
+|===`
+      const output = await convertStringToEmbedded(input, {
+        backend: 'docbook5',
+      })
+      const entries = output.match(/<entry .*<\/entry>/g)
+      assert.deepEqual(
+        entries.map((entry) => entry.replace(/^<entry [^>]*>/, '')),
+        [
+          'green<?dbfo bgcolor="green"?></entry>',
+          'plain</entry>',
+          '<simpara>red</simpara><?dbfo bgcolor="red"?></entry>',
+          '<simpara>AsciiDoc</simpara><?dbfo bgcolor="red"?></entry>',
+          '<simpara>plain</simpara></entry>',
+          '<simpara>AsciiDoc</simpara></entry>',
+        ]
+      )
+    })
+
     test('should warn if table block is not terminated', async () => {
       const input = `outside
 
