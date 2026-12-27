@@ -2233,6 +2233,23 @@ describe('PreprocessorReader', () => {
       )
     })
 
+    test('should preserve line number after conditional directive with text in brackets', async () => {
+      const input =
+        'ifndef::hardships[There is a holy grail!]\nnext\nifdef::hardships[not here]\nlast'
+      const doc = await load(input, { safe: 'secure', parse: false })
+      const reader = doc.reader
+      const lines = []
+      while (await reader.hasMoreLines()) {
+        const lineno = reader.lineno
+        lines.push([lineno, await reader.readLine()])
+      }
+      assert.deepEqual(lines, [
+        [1, 'There is a holy grail!'],
+        [2, 'next'],
+        [4, 'last'],
+      ])
+    })
+
     test('include with non-matching nested exclude', async () => {
       const input =
         'ifdef::grail[]\nholy\nifdef::swallow[]\nswallow\nendif::swallow[]\ngrail\nendif::grail[]'

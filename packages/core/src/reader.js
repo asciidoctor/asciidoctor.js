@@ -20,7 +20,7 @@
 //   - PreprocessorReader overrides _prepareLines() to add front-matter handling
 //     and indentation adjustment (mirrors `def prepare_lines`).
 //   - The Logging mixin is implemented with inline helper methods; the logger
-//     defaults to this._document?.logger ?? console.
+//     defaults to this._document?.logger ?? Logging.logger.
 //   - File I/O uses node:fs/promises async APIs (unavailable in browsers).
 //   - URI-based includes use the async Fetch API.
 //   - Compliance.attribute_missing defaults to 'skip' until compliance.js exists.
@@ -54,7 +54,7 @@ import {
   toFloat,
   toInt,
 } from './helpers.js'
-import { LoggerManager, Logger } from './logging.js'
+import { LoggerManager, Logger, Logging } from './logging.js'
 import { fetchUri } from './http_cache.js'
 import { Compliance } from './compliance.js'
 import { resolveBrowserIncludePath } from './browser/reader.js'
@@ -781,7 +781,7 @@ export class Reader {
 
   /** @returns {import('./logging.js').LoggerLike} */
   get logger() {
-    return this._document?.logger ?? console
+    return this._document?.logger ?? Logging.logger
   }
 
   /** @param {string} msg @param {{ sourceLocation?: any, includeLocation?: any }} [opts] */
@@ -866,7 +866,7 @@ export class PreprocessorReader extends Reader {
 
   /** @returns {import('./logging.js').LoggerLike} */
   get logger() {
-    return this._document?.logger ?? console
+    return this._document?.logger ?? Logging.logger
   }
 
   /**
@@ -1366,7 +1366,7 @@ export class PreprocessorReader extends Reader {
       if (!this.#skipping && !skip) {
         this.replaceNextLine(rstrip(text))
         // Push a dummy line to stand in for the opening conditional directive
-        this._lines.push('')
+        this._unshift('')
         if (text.startsWith('include::')) this._lookAhead--
       }
     } else {

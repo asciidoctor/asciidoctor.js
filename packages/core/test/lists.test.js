@@ -2249,8 +2249,40 @@ example
         assertXpath(output, '//ul/li', 1)
         assertXpath(output, '//ul/li/*[@class="exampleblock"]', 1)
         assertXpath(output, `//p[text()="example\n* swallowed item"]`, 1)
-        assertMessage(logger, 'WARN', 'unterminated example block')
+        assert.equal(logger.messages.length, 1)
+        assertMessage(
+          logger,
+          'WARN',
+          '<stdin>: line 3: unterminated example block'
+        )
       })
+    })
+
+    test('should warn once if unterminated block is detected in nested list item', async () => {
+      const input = `* item
+** nested item
++
+====
+example
+`
+      const consoleWarn = console.warn
+      const printed = []
+      console.warn = (...args) => printed.push(args)
+      try {
+        await usingMemoryLogger(async (logger) => {
+          const output = await convertStringToEmbedded(input)
+          assertXpath(output, '//ul/li//ul/li/*[@class="exampleblock"]', 1)
+          assert.equal(logger.messages.length, 1)
+          assertMessage(
+            logger,
+            'WARN',
+            '<stdin>: line 4: unterminated example block'
+          )
+        })
+      } finally {
+        console.warn = consoleWarn
+      }
+      assert.deepEqual(printed, [])
     })
   })
 })

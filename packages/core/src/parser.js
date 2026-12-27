@@ -2098,7 +2098,7 @@ export class Parser {
         const blockLines = await reader.readLinesUntil({
           terminator: delimMatch.terminator,
           read_last_line: true,
-          context: delimMatch.context,
+          context: null, // the warning is logged when the block is parsed
         })
         buffer.push(...blockLines)
         continuation = 'inactive'
