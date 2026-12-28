@@ -554,9 +554,11 @@ export class DocBook5Converter extends ConverterBase {
               }
             }
           }
-          const entryEnd = node.document.hasAttribute('cellbgcolor')
-            ? `<?dbfo bgcolor="${node.document.getAttribute('cellbgcolor')}"?></entry>`
-            : '</entry>'
+          const cellbgcolor = cell.getBackgroundColor()
+          const entryEnd =
+            cellbgcolor != null
+              ? `<?dbfo bgcolor="${cellbgcolor}"?></entry>`
+              : '</entry>'
           result.push(`${entryStart}${cellContent}${entryEnd}`)
         }
         result.push('</row>')
