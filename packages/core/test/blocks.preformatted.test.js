@@ -264,6 +264,22 @@ end`
       assert.equal(result, expected)
     })
 
+    test('should not apply source-indent and source-linenums-option attributes to a listing block that is not a source block', async () => {
+      const input = `:source-indent: 0
+:source-linenums-option:
+
+----
+  first
+    second
+----`
+      const block = (await documentFromString(input)).blocks[0]
+      assert.equal(block.style, 'listing')
+      assert.ok(!block.hasAttribute('indent'))
+      assert.ok(!block.hasOption('linenums'))
+      const output = await convertStringToEmbedded(input)
+      assert.ok(output.includes('<pre>  first\n    second</pre>'))
+    })
+
     test('should set block indent to value specified by indent document attribute', async () => {
       const input = `\
 :source-indent: 1

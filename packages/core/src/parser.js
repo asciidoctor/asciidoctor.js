@@ -1214,14 +1214,16 @@ export class Parser {
             if (cloakedContext !== 'listing')
               attributes['cloaked-context'] = cloakedContext
           }
-          if (
-            !('linenums-option' in attributes) &&
-            ('linenums' in attributes || 'source-linenums-option' in docAttrs)
-          ) {
-            attributes['linenums-option'] = ''
-          }
-          if (!('indent' in attributes) && 'source-indent' in docAttrs) {
-            attributes.indent = docAttrs['source-indent']
+          if (lang != null || blockContext === 'source') {
+            if (
+              !('linenums-option' in attributes) &&
+              ('linenums' in attributes || 'source-linenums-option' in docAttrs)
+            ) {
+              attributes['linenums-option'] = ''
+            }
+            if (!('indent' in attributes) && 'source-indent' in docAttrs) {
+              attributes.indent = docAttrs['source-indent']
+            }
           }
           block = await Parser.buildBlock(
             'listing',
