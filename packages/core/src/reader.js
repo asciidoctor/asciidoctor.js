@@ -1859,7 +1859,11 @@ export class PreprocessorReader extends Reader {
       )
     }
 
-    if (!baseSelect || wildcard === false || Object.keys(tags).length > 0) {
+    if (
+      !baseSelect ||
+      wildcard === false ||
+      Object.values(tags).some((v) => v)
+    ) {
       parsedAttrs['partial-option'] = ''
     }
 
