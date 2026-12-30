@@ -2167,18 +2167,16 @@ export class Parser {
         ) {
           buffer.push(thisLine)
         } else {
-          if (!withinNestedList) {
-            const nestedType = NESTABLE_LIST_CONTEXTS.find((ctx) =>
-              ListRxMap[ctx].test(thisLine)
-            )
-            if (nestedType) {
-              withinNestedList = true
-              if (
-                nestedType === 'dlist' &&
-                !thisLine.match(DescriptionListRx)?.[3]
-              ) {
-                hasText = false
-              }
+          const nestedType = (
+            withinNestedList ? ['dlist'] : NESTABLE_LIST_CONTEXTS
+          ).find((ctx) => ListRxMap[ctx].test(thisLine))
+          if (nestedType) {
+            withinNestedList = true
+            if (
+              nestedType === 'dlist' &&
+              !thisLine.match(DescriptionListRx)?.[3]
+            ) {
+              hasText = false
             }
           }
           buffer.push(thisLine)
