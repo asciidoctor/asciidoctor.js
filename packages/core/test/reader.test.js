@@ -1481,6 +1481,34 @@ describe('PreprocessorReader', () => {
       assert.ok(output.includes(`<pre>${expected}</pre>`))
     })
 
+    test('include directive only registers file as partially included when tags are selected', async () => {
+      const scenarios = [
+        ['tags=!snippetB', true],
+        ['tags=!snippetA;!snippetB', true],
+        ['tags=**;!snippetB', true],
+        ['tags=snippetA', null],
+        ['tags=snippet;!snippetB', null],
+        ['tags=*;!snippetB', null],
+      ]
+      for (const [attrlist, expected] of scenarios) {
+        const input = `include::fixtures/include-file.adoc[${attrlist}]\n\nxref:fixtures/include-file.adoc#target[text]`
+        const doc = await documentFromString(input, {
+          safe: 'safe',
+          base_dir: BASE_DIR,
+        })
+        assert.equal(
+          doc.catalog.includes['fixtures/include-file'],
+          expected,
+          attrlist
+        )
+        const href = expected ? '#target' : 'fixtures/include-file.html#target'
+        assert.ok(
+          (await doc.convert()).includes(`<a href="${href}">text</a>`),
+          attrlist
+        )
+      }
+    })
+
     test('include directive selects lines between tags when value of tags attribute is wildcard', async () => {
       const input = '----\ninclude::fixtures/tagged-class.rb[tags=*]\n----'
       const output = await convertStringToEmbedded(input, {
