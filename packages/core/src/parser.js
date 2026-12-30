@@ -3426,6 +3426,9 @@ export class Parser {
             parserCtx.keepCellOpen()
           } else if (format === 'csv' && parserCtx.isCellOpen()) {
             parserCtx.buffer += LF
+          } else if (format === 'dsv' && parserCtx.isCellOpen()) {
+            // a blank line ends a cell kept open by an escaped delimiter at the end of the previous line
+            await parserCtx.closeCell(true)
           }
           break
         }
