@@ -24,7 +24,7 @@
 //   - File I/O uses node:fs/promises async APIs (unavailable in browsers).
 //   - URI-based includes use the async Fetch API.
 //   - Compliance.attribute_missing defaults to 'skip' until compliance.js exists.
-//   - Parser.adjustIndentation is referenced but forwarded as a TODO.
+//   - Parser.adjust_indentation! is ported locally, since parser.js imports this module.
 //   - RUBY_ENGINE_OPAL branches are omitted.
 //   - JRuby-specific unshift_all variant is omitted; the standard branch is used.
 
@@ -43,6 +43,7 @@ import {
   EvalExpressionRx,
 } from './rx.js'
 import {
+  expandTabs,
   isUriish,
   lstrip,
   prepareSourceArray,
@@ -81,9 +82,12 @@ function splitIncludeLines(content) {
 
 // ── adjustIndentation ─────────────────────────────────────────────────────────
 // Port of Parser.adjust_indentation! from Ruby.
-// Mutates `lines` in place to remove block indent, then optionally re-indent.
+// Mutates `lines` in place to expand tabs and remove block indent, then optionally re-indent.
+// The block indent is kept if `indentSize` is negative.
 function _adjustIndentation(lines, indentSize, tabSize = 0) {
   if (lines.length === 0) return
+  expandTabs(lines, tabSize)
+  if (indentSize < 0) return
   // Determine block indent (minimum leading spaces of non-blank lines)
   let blockIndent = null
   for (const line of lines) {

@@ -21,6 +21,7 @@ import { Reader } from './reader.js'
 import { Compliance } from './compliance.js'
 import {
   basename,
+  expandTabs,
   fileBasename,
   intToRoman,
   lookupTable,
@@ -3664,27 +3665,7 @@ export class Parser {
   static adjustIndentation(lines, indentSize = 0, tabSize = 0) {
     if (!lines || lines.length === 0) return
 
-    if (tabSize > 0 && lines.some((l) => l.includes('\t'))) {
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i]
-        if (line === '' || !line.includes('\t')) continue
-        let result = ''
-        let spacesAdded = 0
-        let idx = 0
-        for (const c of line) {
-          if (c === '\t') {
-            const offset = idx + spacesAdded
-            const spaces = tabSize - (offset % tabSize) || tabSize
-            spacesAdded += spaces - 1
-            result += ' '.repeat(spaces)
-          } else {
-            result += c
-          }
-          idx++
-        }
-        lines[i] = result
-      }
-    }
+    expandTabs(lines, tabSize)
 
     if (indentSize < 0) return
 
