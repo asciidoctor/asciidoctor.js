@@ -564,7 +564,7 @@ ${this.manify(await node.content(), { whitespace: 'preserve' })}
 
     let rowTextSlice = rowText
     if (node.hasHeaderOption && rowText[0]) {
-      result.push(`${LF}${rowHeader[0].join(' ')}.`)
+      result.push(`${LF}${rowHeader[0].flat().join(' ')}.`)
       result.push(`${LF}${rowText[0].join('')}`)
       result.push('.T&')
       rowTextSlice = rowText.slice(1)
