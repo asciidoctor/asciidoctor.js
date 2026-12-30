@@ -1868,6 +1868,31 @@ describe('PreprocessorReader', () => {
       )
     })
 
+    test('should expand tabs before adjusting indent of included file if tabsize attribute is set', async () => {
+      const expected = {
+        '-1': '    if (ready) {\n        start()\n    }',
+        0: 'if (ready) {\n    start()\n}',
+        2: '  if (ready) {\n      start()\n  }',
+      }
+      for (const [indent, source] of Object.entries(expected)) {
+        const input = `:tabsize: 4\n\n----\ninclude::fixtures/mixed-indent.txt[indent=${indent}]\n----`
+        const doc = await documentFromString(input, {
+          safe: 'safe',
+          base_dir: BASE_DIR,
+        })
+        assert.equal(doc.blocks[0].source, source)
+      }
+    })
+
+    test('should preserve indent of included file if indent attribute is negative', async () => {
+      const input = '----\ninclude::fixtures/mixed-indent.txt[indent=-1]\n----'
+      const doc = await documentFromString(input, {
+        safe: 'safe',
+        base_dir: BASE_DIR,
+      })
+      assert.equal(doc.blocks[0].source, '    if (ready) {\n\t\tstart()\n    }')
+    })
+
     test('should substitute attribute references in attrlist', async () => {
       const input =
         ':name-of-tag: snippetA\ninclude::fixtures/include-file.adoc[tag={name-of-tag}]'

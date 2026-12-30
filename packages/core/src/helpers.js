@@ -116,6 +116,34 @@ export function rstrip(str) {
   return end === str.length ? str : str.slice(0, end)
 }
 
+/**
+ * Expand the tabs of the lines to spaces, up to the next tab stop.
+ *
+ * @param {string[]} lines - the lines to expand, modified in place
+ * @param {number} tabSize - the number of columns between tab stops; tabs are kept if not positive
+ * @internal
+ */
+export function expandTabs(lines, tabSize) {
+  if (!(tabSize > 0)) return
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    if (!line.includes('\t')) continue
+    let result = ''
+    let column = 0
+    for (const c of line) {
+      if (c === '\t') {
+        const spaces = tabSize - (column % tabSize)
+        result += ' '.repeat(spaces)
+        column += spaces
+      } else {
+        result += c
+        column++
+      }
+    }
+    lines[i] = result
+  }
+}
+
 // Remove the trailing gap characters of a source line. The line may still carry its line
 // ending, or the carriage return of a line ending that was split on the line feed.
 const rstripLine = (line) =>
