@@ -61,6 +61,22 @@ single cell
       assertCss(output, 'table td', 1)
     })
 
+    test('should end row at blank line that follows an escaped delimiter at end of line', async () => {
+      const input = `:===
+A1:A2\\:
+
+B1:B2
+:===`
+      const output = await convertStringToEmbedded(input)
+      assertCss(output, 'table > colgroup > col', 2)
+      assertCss(output, 'table > thead > tr', 1)
+      assertCss(output, 'table > thead > tr > th', 2)
+      assertXpath(output, '/table/thead/tr/th[2][text()="A2:"]', 1)
+      assertCss(output, 'table > tbody > tr', 1)
+      assertXpath(output, '/table/tbody/tr/td[1]/p[text()="B1"]', 1)
+      assertXpath(output, '/table/tbody/tr/td[2]/p[text()="B2"]', 1)
+    })
+
     test('should treat trailing colon as an empty cell', async () => {
       const input = `:===
 A1:
