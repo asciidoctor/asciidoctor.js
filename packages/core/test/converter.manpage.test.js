@@ -837,6 +837,22 @@ describe('Table', () => {
     assert.doesNotMatch(result, /<\/?BOUNDARY>/)
   })
 
+  test('generates valid layout for header row with several cells that span columns', async () => {
+    const input = `${SAMPLE_MANPAGE_HEADER}
+
+[%header]
+|===
+2+|Input 2+|Output
+
+|a |b |c |d
+|===`
+    const result = await convert(input)
+    assert.ok(
+      result.includes('allbox tab(:);\nltB st ltB st.\n'),
+      `Expected valid header layout, got:\n${result}`
+    )
+  })
+
   test('manifies table title', async () => {
     const input = `${SAMPLE_MANPAGE_HEADER}
 
