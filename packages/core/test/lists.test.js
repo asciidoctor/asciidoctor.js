@@ -3961,6 +3961,23 @@ paragraph
       assertCss(output, '.dlist + .paragraph', 1)
     })
 
+    test('dlist attached to nested list item by list continuation should keep description offset by blank line', async () => {
+      const input = `* item
+** nested item
++
+term::
+
+description
+
+* next item
+`
+      const output = await convertStringToEmbedded(input)
+      assertCss(output, '.ulist', 2)
+      assertXpath(output, '//ul/li//ul/li//dl/dd/p[text()="description"]', 1)
+      assertXpath(output, '(//ul)[1]/li', 2)
+      assertCss(output, '.ulist + .paragraph', 0)
+    })
+
     test('nested dlist with attached block offset by empty line', async () => {
       const input = `category::
 
