@@ -285,6 +285,47 @@ A | here| a | there
       })
     })
 
+    test('should ignore indentation in front of the first cell on a line', async () => {
+      for (const indent of [' ', '  ', '\t']) {
+        const input = `|===
+${indent}|Name |Quantity
+
+${indent}|Apple |1
+${indent}|Pear |2
+|===`
+        await usingMemoryLogger(async (logger) => {
+          const output = await convertStringToEmbedded(input)
+          assertCss(output, 'table > colgroup > col', 2)
+          assertCss(output, 'table > thead > tr', 1)
+          assertCss(output, 'table > thead > tr > th', 2)
+          assertCss(output, 'table > tbody > tr', 2)
+          assertCss(output, 'table > tbody > tr > td', 4)
+          assertXpath(output, '/table/tbody/tr[2]/td[1]/p[text()="Pear"]', 1)
+          assertXpath(output, '/table/tbody/tr[2]/td[2]/p[text()="2"]', 1)
+          assert.equal(logger.messages.length, 0)
+        })
+      }
+    })
+
+    test('should keep the implicit header row if the rows below it are indented', async () => {
+      const input = `|===
+|Name |Quantity
+
+  |Apple
+  |1
+
+  |Pear
+  |2
+|===`
+      const output = await convertStringToEmbedded(input)
+      assertCss(output, 'table > colgroup > col', 2)
+      assertCss(output, 'table > thead > tr > th', 2)
+      assertCss(output, 'table > tbody > tr', 2)
+      assertCss(output, 'table > tbody > tr > td', 4)
+      assertXpath(output, '/table/tbody/tr[1]/td[2]/p[text()="1"]', 1)
+      assertXpath(output, '/table/tbody/tr[2]/td[1]/p[text()="Pear"]', 1)
+    })
+
     test('performs normal substitutions on cell content', async () => {
       const input = `:show_title: Cool new show
 |===

@@ -50,6 +50,7 @@ Bug Fixes::
 * Keep the text of a cell in a CSV table when its opening quote is not closed (e.g. `"a b`), like Asciidoctor does. The cell was empty and an error was logged. The cell is now only empty when it contains nothing but a quote
 * Keep the leading spaces of each paragraph in a table cell that contains several paragraphs, and keep a paragraph that is empty once the substitutions are applied, like Asciidoctor does. Each paragraph was trimmed and an empty paragraph was dropped
 * Detect an unclosed quote in a CSV table like Asciidoctor does, by looking at the start and the end of the cell instead of scanning it character by character. A cell with text after its closing quote (e.g. `"a"b`) stays open and continues on the next line, and a cell that only contains an odd number of quotes (e.g. `"""`) is closed
+* Ignore spaces and tabs in front of the first cell on a line of a PSV table, like Asciidoctor does. The indentation was turned into an extra empty cell, so a table with indented rows got too many columns and lost its header row
 
 == v4.4.0 (2026-12-06)
 

@@ -3514,7 +3514,6 @@ export class Parser {
       m = specPart.match(CellSpecStartRx)
       if (!m) return [null, line]
       if (m[0] === '') return [{}, rest]
-      if (strip(specPart) === '') return [null, line]
     } else {
       m = line.match(CellSpecEndRx)
       if (!m) return [{}, line]
